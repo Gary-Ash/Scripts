@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  25-Nov-2026 11:21pm
+# Modified :  28-Nov-2026 10:48pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -285,7 +285,6 @@ if command -v npm &>/dev/null; then
 fi
 #*****************************************************************************************
 pkill -f '.*GradleDaemon.*'
-killall "Crash Reporter" ReportCrash &>/dev/null
 
 qlmanage -r &>/dev/null
 
@@ -722,7 +721,7 @@ ITEMS_TO_DELETE = (
     (f"{HOME}/Library/Saved Application State", 0),
     (f"{HOME}/Library/Application Support/Steam", 0),
     (f"{HOME}/Library/Application Support/iLifeMediaBrowser", 0),
-    (f"{HOME}/Library/Application Support/CrashReporter", 0),
+    (f"{HOME}/Library/Application Support/CrashReporter", 1),
     (f"{HOME}/Library/Application Support/CallHistoryDB", 0),
     (f"{HOME}/Library/Application Support/CallHistoryTransactions", 0),
     (f"{HOME}/Library/Application Support/dmd", 0),
@@ -1507,8 +1506,6 @@ dscacheutil -flushcache &>/dev/null
 sudo /usr/libexec/xpchelper --rebuild-cache &>/dev/null
 sudo update_dyld_shared_cache -force &>/dev/null
 sudo purge &>/dev/null
-
-killall "Crash Reporter" ReportCrash &>/dev/null
 
 find "$HOME/Library/Developer" -type d -name "[A-Za-z0-9]* Device Logs" -exec rm -rfv {} \; &>/dev/null
 while IFS= read -r envelope; do

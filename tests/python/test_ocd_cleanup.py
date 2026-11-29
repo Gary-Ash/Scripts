@@ -1,26 +1,29 @@
 # *****************************************************************************************
 # test_ocd_cleanup.py
 #
-# tests for ocd-cleanup.py
+# tests for the Python cleanup embedded in ocd.sh
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  25-Nov-2026  4:54pm
-# Modified :  25-Nov-2026  5:21pm
+# Modified :  28-Nov-2026 10:50pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 # *****************************************************************************************
-import importlib.util
 import plistlib
+import types
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent.parent.parent / "scripts" / "ocd-cleanup.py"
+SCRIPT = Path(__file__).resolve().parent.parent.parent / "scripts" / "ocd.sh"
 
-_spec = importlib.util.spec_from_file_location("ocd_cleanup", SCRIPT)
-assert _spec is not None and _spec.loader is not None
-ocd_cleanup = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(ocd_cleanup)
+# the cleanup is a quoted heredoc fed to python3 inside ocd.sh, so lift its body out and
+# run it as a module; its main line is guarded by __name__ and does not run
+_lines = SCRIPT.read_text().splitlines(keepends=True)
+_start = next(i for i, line in enumerate(_lines) if "<<'PYTHON_CLEANUP'" in line) + 1
+_end = _lines.index("PYTHON_CLEANUP\n", _start)
+ocd_cleanup = types.ModuleType("ocd_cleanup")
+exec(compile("".join(_lines[_start:_end]), str(SCRIPT), "exec"), ocd_cleanup.__dict__)  # noqa: S102
 
 
 def write_plist_with_junk_key(tmp_path):

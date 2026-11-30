@@ -102,3 +102,18 @@
 - [x] xcode sets `IDETemplateOptions` with `defaults write -dict` and `NSNavLastRootDirectory` with `defaults write -string`
 - [x] sublimeText sets `NSNavLastRootDirectory` with `defaults write -string`
 - [x] sublimeMerge sets `NSNavLastRootDirectory` with `defaults write -string`
+
+## read_key.sh: shared single-keypress prompt for strip-app.sh and update-software.sh
+
+- [x] read_key prints only the first character of its input
+- ~~read_key succeeds and prints nothing at end of input~~ (dropped: both callers capture it with `$(...)`, where `set -e` is off, so it already does)
+- [x] on a terminal, strip-app.sh's try_quit_running quits the running app on a single `y` with no Return
+- ~~read_key prints the prompt and the line break on stderr, not stdout~~ (dropped: `read -p` and `>&2` already do it)
+- ~~read_key prints nothing after the key on stdout~~ (dropped: `printf '%s'` adds no newline, and `$(...)` strips one)
+- ~~read_key keeps a space or backslash keypress~~ (dropped: both callers treat any other key as no)
+- ~~read_key prints nothing when the key is Return~~ (dropped: `read` already takes it as the delimiter, and both callers treat an empty key as no)
+- ~~sourcing read_key.sh leaves the shell options alone~~ (dropped: the file only defines a function)
+- ~~a single `a`, `x`, `n` or Return, in either case, does what it did as a typed line~~ (dropped: the case arms and their actions are unchanged)
+- ~~strip-app.sh reads the key from the terminal when stdin is redirected~~ (dropped: the read_key call redirects from /dev/tty)
+- ~~with no terminal, the `ask` policy leaves the app running~~ (dropped: the have_tty guard is unchanged)
+- ~~an app with no bundle identifier is left running~~ (dropped: quit_app is unchanged)

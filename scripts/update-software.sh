@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  21-Nov-2026  9:32pm
+# Modified :  29-Nov-2026  9:25pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -19,6 +19,7 @@ set -euo pipefail
 #*****************************************************************************************
 source "/opt/geedbla/lib/shell/lib/log.sh"
 source "/opt/geedbla/lib/shell/lib/get_sudo_password.sh"
+source "/opt/geedbla/lib/shell/lib/read_key.sh"
 
 readonly APP_DIRS=(
 	"/Applications"
@@ -93,8 +94,7 @@ confirm() {
 		return 0
 	fi
 
-	read -r -n 1 -p "${prompt} (y/N): " answer
-	printf '\n'
+	answer="$(read_key "${prompt} (y/N): ")"
 	[[ ${answer} == "y" ]]
 }
 

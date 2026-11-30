@@ -8,7 +8,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  20-Sep-2026  6:08pm
+# Modified :  29-Nov-2026  9:33pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -17,6 +17,7 @@ set -euo pipefail
 # source in library functions
 #*****************************************************************************************
 source "/opt/geedbla/lib/shell/lib/log.sh"
+source "/opt/geedbla/lib/shell/lib/read_key.sh"
 
 readonly PROGRAM_NAME="${0##*/}"
 readonly SUDO_HELPER="/opt/geedbla/lib/shell/lib/get_sudo_password.sh"
@@ -1133,12 +1134,11 @@ try_quit_running() {
 
 	if [[ ${QUIT_POLICY} == ask ]]; then
 		flush_pending
-		printf '%s is running.  Quit it so it can be stripped? [y/N/a=all/x=none] ' "${name}" >/dev/tty
-		IFS= read -r reply </dev/tty || reply=""
+		reply="$(read_key "${name} is running.  Quit it so it can be stripped? [y/N/a=all/x=none] " </dev/tty 2>/dev/tty)" || reply=""
 		case "${reply}" in
-			y | Y | yes) ;;
-			a | A | all) QUIT_POLICY="always" ;;
-			x | X | none)
+			y | Y) ;;
+			a | A) QUIT_POLICY="always" ;;
+			x | X)
 				QUIT_POLICY="never"
 				return 1
 				;;

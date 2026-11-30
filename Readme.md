@@ -474,6 +474,75 @@ log_die "required command not found"
 
 ---
 
+### read_key.sh
+
+Provides the single-keypress prompt shared by `strip-app.sh` and `update-software.sh`.
+
+**Function:** `read_key PROMPT`
+
+**Description:** Shows the prompt and reads one key without waiting for Return. The prompt
+appears only when standard input is a terminal. It and the line break after the key go to
+standard error, so the key can be captured. Return and end of input both give an empty
+result. To prompt on the terminal even when the script's own input or errors are
+redirected, redirect standard input and standard error to `/dev/tty`.
+
+The file is sourced, so it deliberately sets no shell options; doing so would change the
+behaviour of whatever script pulled it in.
+
+**Returns:** The key on stdout, with no trailing newline
+
+**Usage:**
+```bash
+source "/opt/geedbla/lib/shell/lib/read_key.sh"
+
+answer="$(read_key "Continue? (y/N): ")"
+if [[ $answer == "y" ]]; then
+    echo "continuing"
+fi
+
+# always prompt on the terminal
+answer="$(read_key "Continue? (y/N): " </dev/tty 2>/dev/tty)"
+```
+
+---
+
+### claude-scrub.sh
+
+Provides the lists of Claude Code state that `ocd.sh` and `update-dots.sh` strip, kept in
+one place so the two cannot drift apart.
+
+**Function:** `claude_scrub_filter [identity]`
+
+**Description:** Builds the `jq` program that scrubs `.claude.json`. With no argument, the
+program is safe to use on a live install. With `identity`, it also removes the keys that
+name the machine or its owner and the onboarding and migration flags. Use `identity` only
+on a copy leaving the machine; on a live install it logs the user out and replays
+onboarding.
+
+The file defines these read-only arrays:
+
+| Array | Contents |
+|-------|----------|
+| `CLAUDE_JUNK_PATHS` | Caches, logs and transcripts, as paths relative to `$HOME`; `ocd.sh` removes them and `update-dots.sh` keeps them out of the dotfiles repository |
+| `CLAUDE_SCRUB_KEYS` | `.claude.json` usage history, counters and account caches, always deleted by the filter |
+| `CLAUDE_SCRUB_KEYS_IDENTITY` | `.claude.json` identity keys and onboarding and migration flags, deleted only with `identity` |
+| `CLAUDE_SCRUB_EMPTY_KEYS` | `.claude.json` objects the filter sets to `{}` instead of deleting, so each key keeps its type |
+
+The file is sourced, so it deliberately sets no shell options; doing so would change the
+behaviour of whatever script pulled it in.
+
+**Returns:** The `jq` program on stdout
+
+**Usage:**
+```bash
+source "/opt/geedbla/lib/shell/lib/claude-scrub.sh"
+
+# scrub a copy that leaves the machine
+jq "$(claude_scrub_filter identity)" "$HOME/.claude.json" >claude.json
+```
+
+---
+
 ## Tests
 
 Tests live in `tests/`, with one subfolder per language.

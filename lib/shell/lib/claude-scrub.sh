@@ -27,7 +27,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  27-Nov-2026  4:54pm
+# Modified :   1-Dec-2026  4:12pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -148,6 +148,8 @@ readonly CLAUDE_SCRUB_KEYS_IDENTITY=(
 	"officialMarketplaceAutoInstalled"
 	"autoUpdatesProtectedForNative"
 	"deepLinkTerminal"
+	"trainingConsentSettledAt"
+	"unusedLimitResetStatusCache"
 	"migrationVersion"
 	"sonnet45MigrationComplete"
 	"opus45MigrationComplete"

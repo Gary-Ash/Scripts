@@ -126,3 +126,10 @@
 - [ ] other home files, such as .config/git/config, still replace the copies in $HOME
 - [ ] a config.local at a deeper path, such as home/sub/.config/git/config.local, is still replaced
 - [ ] decide what happens when config.local in $HOME is a dangling symlink
+
+## claude-scrub.sh: strip the cached entries that name the account
+
+- [x] the identity filter removes `trainingConsentSettledAt`
+- [x] the identity filter removes `unusedLimitResetStatusCache`
+- [ ] the filter with no argument keeps `trainingConsentSettledAt`
+- [ ] the filter with no argument keeps `unusedLimitResetStatusCache`

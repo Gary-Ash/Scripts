@@ -117,3 +117,12 @@
 - ~~strip-app.sh reads the key from the terminal when stdin is redirected~~ (dropped: the read_key call redirects from /dev/tty)
 - ~~with no terminal, the `ask` policy leaves the app running~~ (dropped: the have_tty guard is unchanged)
 - ~~an app with no bundle identifier is left running~~ (dropped: quit_app is unchanged)
+
+## bootstrap.sh: keep an existing Git config.local
+
+- [x] an existing config.local in $HOME is kept when the home files are installed
+- [x] config.local is installed when $HOME does not have one
+- [ ] the home files install without error when the repo has no config.local
+- [ ] other home files, such as .config/git/config, still replace the copies in $HOME
+- [ ] a config.local at a deeper path, such as home/sub/.config/git/config.local, is still replaced
+- [ ] decide what happens when config.local in $HOME is a dangling symlink

@@ -131,5 +131,7 @@
 
 - [x] the identity filter removes `trainingConsentSettledAt`
 - [x] the identity filter removes `unusedLimitResetStatusCache`
+- [x] the identity filter removes `privacyCheckupCache`
 - [ ] the filter with no argument keeps `trainingConsentSettledAt`
 - [ ] the filter with no argument keeps `unusedLimitResetStatusCache`
+- [ ] the filter with no argument keeps `privacyCheckupCache`

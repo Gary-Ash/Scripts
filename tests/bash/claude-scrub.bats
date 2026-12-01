@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Dec-2026  4:07pm
-# Modified :   1-Dec-2026  4:12pm
+# Modified :   1-Dec-2026  4:27pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -18,8 +18,12 @@ setup() {
 	source "$SCRIPT"
 }
 
-@test "the identity filter removes trainingConsentSettledAt" {
-	printf '{"trainingConsentSettledAt": {"account-id/org-id": 1}, "autoUpdates": false}\n' >"$BATS_TEST_TMPDIR/claude.json"
+# assert_identity_filter_removes KEY JSON - KEY is gone from the scrubbed JSON and
+# autoUpdates is still false
+assert_identity_filter_removes() {
+	local key="$1" json="$2"
+
+	printf '%s\n' "$json" >"$BATS_TEST_TMPDIR/claude.json"
 
 	run jq "$(claude_scrub_filter identity)" "$BATS_TEST_TMPDIR/claude.json"
 
@@ -27,19 +31,21 @@ setup() {
 	printf '%s\n' "$output" >"$BATS_TEST_TMPDIR/scrubbed.json"
 	run jq '.autoUpdates' "$BATS_TEST_TMPDIR/scrubbed.json"
 	[ "$output" = "false" ]
-	run jq 'has("trainingConsentSettledAt")' "$BATS_TEST_TMPDIR/scrubbed.json"
+	run jq "has(\"$key\")" "$BATS_TEST_TMPDIR/scrubbed.json"
 	[ "$output" = "false" ]
 }
 
+@test "the identity filter removes trainingConsentSettledAt" {
+	assert_identity_filter_removes "trainingConsentSettledAt" \
+		'{"trainingConsentSettledAt": {"account-id/org-id": 1}, "autoUpdates": false}'
+}
+
 @test "the identity filter removes unusedLimitResetStatusCache" {
-	printf '{"unusedLimitResetStatusCache": {"accountUuid": "account-id"}, "autoUpdates": false}\n' >"$BATS_TEST_TMPDIR/claude.json"
+	assert_identity_filter_removes "unusedLimitResetStatusCache" \
+		'{"unusedLimitResetStatusCache": {"accountUuid": "account-id"}, "autoUpdates": false}'
+}
 
-	run jq "$(claude_scrub_filter identity)" "$BATS_TEST_TMPDIR/claude.json"
-
-	[ "$status" -eq 0 ]
-	printf '%s\n' "$output" >"$BATS_TEST_TMPDIR/scrubbed.json"
-	run jq '.autoUpdates' "$BATS_TEST_TMPDIR/scrubbed.json"
-	[ "$output" = "false" ]
-	run jq 'has("unusedLimitResetStatusCache")' "$BATS_TEST_TMPDIR/scrubbed.json"
-	[ "$output" = "false" ]
+@test "the identity filter removes privacyCheckupCache" {
+	assert_identity_filter_removes "privacyCheckupCache" \
+		'{"privacyCheckupCache": {"account-id": {"orgUuid": "org-id"}}, "autoUpdates": false}'
 }

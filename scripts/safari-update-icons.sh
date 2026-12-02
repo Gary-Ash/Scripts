@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :   2-Dec-2026  3:18pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -55,18 +55,25 @@ echo "Creating archive $ZIP_FILE"
 
 echo "Uploading to $REMOTE_HOST"
 
-expect <<EOF
-set timeout -1
+scp_status=0
+expect <<EOF || scp_status=$?
+set timeout 60
+set sent 0
 spawn scp "$ZIP_FILE" "${USER_NAME}@${REMOTE_HOST}:${REMOTE_DEST}"
+# a second password prompt means the first was rejected - give up rather than wait forever
 expect {
-    "*password:*" {
+    -nocase "*password:*" {
+        if {\$sent} { exit 1 }
+        set sent 1
         send "$password\r"
+        set timeout 300
+        exp_continue
     }
+    timeout { exit 1 }
+    eof
 }
-expect eof
+exit [lindex [wait] 3]
 EOF
-
-scp_status=$?
 
 if [[ $scp_status -eq 0 ]]; then
 	rm -f "$ZIP_FILE"

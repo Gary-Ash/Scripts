@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  24-Oct-2026  8:03pm
-# Modified :
+# Modified :   2-Dec-2026  3:05pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -45,6 +45,15 @@ fake_scp() {
 
 @test "installs the icons when the password is accepted" {
 	fake_scp 'printf "password: "; read -r pw; [[ $pw == secret ]] && cp "$FAKE_ZIP" "$2"'
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ -f "$HOME/Library/Safari/Favicon Cache/icon.png" ]
+}
+
+@test "answers the capitalised keyboard-interactive Password prompt" {
+	fake_scp 'printf "(user@host) Password: "; read -r pw; [[ $pw == secret ]] && cp "$FAKE_ZIP" "$2"'
 
 	run "$SCRIPT"
 

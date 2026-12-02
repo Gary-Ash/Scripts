@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  24-Oct-2026  8:03pm
+# Modified :   2-Dec-2026  3:05pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -39,7 +39,7 @@ set sent 0
 spawn scp ${USER_NAME}@${REMOTE_HOST}:${REMOTE_FILE} "$ZIP_FILE"
 # a second password prompt means the first was rejected - give up rather than wait forever
 expect {
-    "*password:*" {
+    -nocase "*password:*" {
         if {\$sent} { exit 1 }
         set sent 1
         send "$password\r"

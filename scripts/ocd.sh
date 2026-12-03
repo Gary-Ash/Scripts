@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  28-Nov-2026 10:48pm
+# Modified :   3-Dec-2026  3:53pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -666,7 +666,6 @@ ITEMS_TO_DELETE = (
         f"{HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl3",
         0,
     ),
-    (f"{HOME}/Library/Application Support/zoxide/", 1),
     (f"{HOME}/Library/Preferences/com.googlecode.iterm2.private.plist", 0),
     (f"{HOME}/Library/Preferences/com.apple.dock.extra.plist", 0),
     (f"{HOME}/Library/Preferences/us.zoom.ZoomClips.plist", 0),

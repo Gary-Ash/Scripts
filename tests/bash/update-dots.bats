@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  13-Nov-2026 10:10pm
-# Modified :  13-Nov-2026 10:22pm
+# Modified :   3-Dec-2026  5:06pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -115,4 +115,32 @@ setup() {
 	[ "$status" -eq 0 ]
 	[ ! -e "$copy/gone.idekeybindings" ]
 	[ -f "$copy/keep.idekeybindings" ]
+}
+
+@test ".claude.json in HOME is not copied into the repo copy" {
+	printf '{"autoUpdates": false}\n' >"$HOME/.claude.json"
+
+	run "$SCRIPT" --package
+
+	[ "$status" -eq 0 ]
+	[ ! -e "$HOME/Downloads/dotfiles/home/.claude.json" ]
+}
+
+@test "a .claude.json.backup file in HOME is not copied into the repo copy" {
+	printf '{"autoUpdates": false}\n' >"$HOME/.claude.json.backup.1796331140322"
+
+	run "$SCRIPT" --package
+
+	[ "$status" -eq 0 ]
+	[ ! -e "$HOME/Downloads/dotfiles/home/.claude.json.backup.1796331140322" ]
+}
+
+@test "~/.claude in HOME is not copied into the repo copy" {
+	mkdir -p "$HOME/.claude"
+	printf '{}\n' >"$HOME/.claude/settings.json"
+
+	run "$SCRIPT" --package
+
+	[ "$status" -eq 0 ]
+	[ ! -e "$HOME/Downloads/dotfiles/home/.claude" ]
 }

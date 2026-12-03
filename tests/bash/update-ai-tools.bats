@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  15-Oct-2026  9:55pm
-# Modified :  19-Oct-2026  6:59pm
+# Modified :   3-Dec-2026  5:00pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -62,6 +62,56 @@ remote_file() {
 
 	[ "$status" -eq 0 ]
 	[ "$(remote_file CLAUDE.md)" = "new guidelines" ]
+}
+
+@test "pushes settings.json to GitHub" {
+	printf '{"model": "opus"}\n' >"$CLAUDE_DIR/settings.json"
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ "$(remote_file settings.json)" = '{"model": "opus"}' ]
+}
+
+@test "pushes github-mcp-wrapper.sh to GitHub" {
+	printf '#!/usr/bin/env bash\nexec true\n' >"$CLAUDE_DIR/github-mcp-wrapper.sh"
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ "$(remote_file github-mcp-wrapper.sh)" = $'#!/usr/bin/env bash\nexec true' ]
+}
+
+@test "pushes installed_plugins.json with the home folder written as {{HOME}}" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	mkdir -p "$CLAUDE_DIR/plugins"
+	printf '{"installPath": "%s/.claude/plugins/cache/demo/1.0.0"}\n' "$HOME" >"$CLAUDE_DIR/plugins/installed_plugins.json"
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ "$(remote_file plugins/installed_plugins.json)" = '{"installPath": "{{HOME}}/.claude/plugins/cache/demo/1.0.0"}' ]
+}
+
+@test "pushes settings.json with the home folder written as {{HOME}}" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	printf '{"statusLine": {"command": "%s/.claude/statusline.pl"}}\n' "$HOME" >"$CLAUDE_DIR/settings.json"
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ "$(remote_file settings.json)" = '{"statusLine": {"command": "{{HOME}}/.claude/statusline.pl"}}' ]
+}
+
+@test "pushes known_marketplaces.json without lastUpdated and with the home folder written as {{HOME}}" {
+	export HOME="$BATS_TEST_TMPDIR/home"
+	mkdir -p "$CLAUDE_DIR/plugins"
+	printf '{"demo": {"installLocation": "%s/.claude/plugins/marketplaces/demo", "lastUpdated": "2026-12-03T16:50:00.000Z"}}\n' "$HOME" >"$CLAUDE_DIR/plugins/known_marketplaces.json"
+
+	run "$SCRIPT"
+
+	[ "$status" -eq 0 ]
+	[ "$(remote_file plugins/known_marketplaces.json | jq -c .)" = '{"demo":{"installLocation":"{{HOME}}/.claude/plugins/marketplaces/demo"}}' ]
 }
 
 @test "mirrors a published skill, including files deleted locally" {

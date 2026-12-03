@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  15-Oct-2026  9:55pm
-# Modified :   7-Nov-2026 10:17pm
+# Modified :   3-Dec-2026  5:00pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -22,6 +22,13 @@ readonly AI_TOOLS_DIR="${AI_TOOLS_DIR:-$HOME/Downloads/AI-Tools}"
 readonly CONFIG_FILES=(
 	"CLAUDE.md"
 	"statusline.pl"
+	"github-mcp-wrapper.sh"
+)
+
+# published with the home folder written as {{HOME}}
+readonly HOME_TEMPLATED_FILES=(
+	"settings.json"
+	"plugins/installed_plugins.json"
 )
 
 readonly SKILLS=(
@@ -41,8 +48,23 @@ readonly SKILLS=(
 #****************************************************************************************
 buildRepository() {
 	for config_file in "${CONFIG_FILES[@]}"; do
+		[[ -f "$CLAUDE_DIR/$config_file" ]] || continue
 		cp -f "$CLAUDE_DIR/$config_file" "$AI_TOOLS_DIR/$config_file"
 	done
+
+	local contents
+	for home_templated_file in "${HOME_TEMPLATED_FILES[@]}"; do
+		[[ -f "$CLAUDE_DIR/$home_templated_file" ]] || continue
+		contents="$(<"$CLAUDE_DIR/$home_templated_file")"
+		mkdir -p "$(dirname "$AI_TOOLS_DIR/$home_templated_file")"
+		printf '%s\n' "${contents//"$HOME"/'{{HOME}}'}" >"$AI_TOOLS_DIR/$home_templated_file"
+	done
+
+	if [[ -f "$CLAUDE_DIR/plugins/known_marketplaces.json" ]]; then
+		contents="$(jq 'del(.[].lastUpdated)' "$CLAUDE_DIR/plugins/known_marketplaces.json")"
+		mkdir -p "$AI_TOOLS_DIR/plugins"
+		printf '%s\n' "${contents//"$HOME"/'{{HOME}}'}" >"$AI_TOOLS_DIR/plugins/known_marketplaces.json"
+	fi
 
 	mkdir -p "$AI_TOOLS_DIR/skills"
 	for skill in "${SKILLS[@]}"; do

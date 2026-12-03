@@ -7,15 +7,10 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  13-Nov-2026 10:22pm
+# Modified :   3-Dec-2026  5:12pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
-
-#*****************************************************************************************
-# source in library functions
-#*****************************************************************************************
-source "/opt/geedbla/lib/shell/lib/claude-scrub.sh"
 
 #*****************************************************************************************
 # global variables
@@ -39,14 +34,8 @@ dot-files() {
 	local dotfiles=()
 
 	local -r ignore_these=(
-		"${CLAUDE_JUNK_PATHS[@]/#/$HOME/}"
-		"$HOME/.claude/skills"
-		"$HOME/.claude/agents"
-		"$HOME/.claude/CLAUDE.md"
-		"$HOME/.claude/statusline.pl"
-		"$HOME/.claude/plugins/synced"
-		"$HOME/.claude/plugins/plugin-directory-cache-v2.json"
-		"$HOME/.claude/plugins/install-counts-cache.json"
+		"$HOME/.claude.json"
+		"$HOME/.claude"
 		"$HOME/.config/z"
 		"$HOME/.config/zsh/.zsh_history"
 		"$HOME/.config/zsh/.zsh_sessions"
@@ -82,7 +71,7 @@ dot-files() {
 		"$HOME/.config/git/allowed_signers"
 	)
 
-	rawdotfiles=$(find "$HOME" -maxdepth 1 -name ".*")
+	rawdotfiles=$(find "$HOME" -maxdepth 1 -name ".*" ! -name ".claude.json.backup.*")
 	while IFS= read -r line; do
 		dotfiles+=("$line")
 	done < <(echo "$rawdotfiles")
@@ -253,18 +242,6 @@ buildRepository() {
 			mv -f "$file" "$dest"
 		fi
 	done
-
-	# an unscrubbed .claude.json names the machine and the account, so if the
-	# scrub cannot be completed the file is dropped rather than published as is
-	if jq "$(claude_scrub_filter identity)" \
-		"$DOTFILES_DIR/home/.claude.json" >"$DOTFILES_DIR/home/.claude.json1"; then
-		rm -f "$DOTFILES_DIR/home/".claude.json.backup.*
-		rm -f "$DOTFILES_DIR/home/.claude.json"
-		mv "$DOTFILES_DIR/home/.claude.json1" "$DOTFILES_DIR/home/.claude.json"
-	else
-		echo "Unable to scrub .claude.json, leaving it out of the repository" >&2
-		rm -f "$DOTFILES_DIR/home/.claude.json1" "$DOTFILES_DIR/home/.claude.json"
-	fi
 
 	# every marketplace refresh rewrites lastUpdated, only the list of marketplaces
 	# itself is a preference

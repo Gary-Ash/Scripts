@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :   1-Dec-2026  3:52pm
+# Modified :   3-Dec-2026  5:41pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -99,6 +99,26 @@ installHomeFiles() {
 	fi
 }
 
+installAITools() {
+	local ai_tools="$1"
+
+	mkdir -p "$HOME/.claude/skills"
+	cp -f "$ai_tools/CLAUDE.md" "$ai_tools/statusline.pl" "$HOME/.claude/"
+	chmod 755 "$HOME/.claude/statusline.pl"
+	local home_templated_file contents
+	for home_templated_file in "settings.json" "plugins/installed_plugins.json" "plugins/known_marketplaces.json"; do
+		[[ -f "$ai_tools/$home_templated_file" ]] || continue
+		contents="$(<"$ai_tools/$home_templated_file")"
+		mkdir -p "$(dirname "$HOME/.claude/$home_templated_file")"
+		printf '%s\n' "${contents//'{{HOME}}'/$HOME}" >"$HOME/.claude/$home_templated_file"
+	done
+	if [[ -f "$ai_tools/github-mcp-wrapper.sh" ]]; then
+		cp -f "$ai_tools/github-mcp-wrapper.sh" "$HOME/.claude/"
+		chmod 755 "$HOME/.claude/github-mcp-wrapper.sh"
+	fi
+	"${RSYNC[@]}" "$ai_tools/skills/" "$HOME/.claude/skills/"
+}
+
 main() {
 	cd "$DOTFILES"
 
@@ -159,10 +179,7 @@ main() {
 	# their own repository rather than in the dot files
 	AI_TOOLS="$(mktemp -d)"
 	if git clone --quiet https://github.com/Gary-Ash/AI-Tools.git "$AI_TOOLS"; then
-		mkdir -p "$HOME/.claude/skills"
-		cp -f "$AI_TOOLS/CLAUDE.md" "$AI_TOOLS/statusline.pl" "$HOME/.claude/"
-		chmod 755 "$HOME/.claude/statusline.pl"
-		"${RSYNC[@]}" "$AI_TOOLS/skills/" "$HOME/.claude/skills/"
+		installAITools "$AI_TOOLS"
 	else
 		echo "bootstrap: could not clone AI-Tools, install it by hand" >&2
 	fi

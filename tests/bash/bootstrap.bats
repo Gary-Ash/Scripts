@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Dec-2026  3:48pm
-# Modified :   1-Dec-2026  3:55pm
+# Modified :   3-Dec-2026  5:37pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -48,4 +48,62 @@ setup() {
 	[ "$status" -eq 0 ]
 	run cat "$HOME/.config/git/config.local"
 	[ "$output" = "from the repo copy" ]
+}
+
+@test "installAITools installs settings.json with {{HOME}} expanded" {
+	local ai_tools="$BATS_TEST_TMPDIR/AI-Tools"
+	mkdir -p "$ai_tools/skills"
+	printf 'claude\n' >"$ai_tools/CLAUDE.md"
+	printf 'statusline\n' >"$ai_tools/statusline.pl"
+	printf '%s\n' '{"statusLine": {"command": "{{HOME}}/.claude/statusline.pl"}}' >"$ai_tools/settings.json"
+
+	run installAITools "$ai_tools"
+
+	[ "$status" -eq 0 ]
+	run cat "$HOME/.claude/settings.json"
+	[ "$output" = "{\"statusLine\": {\"command\": \"$HOME/.claude/statusline.pl\"}}" ]
+}
+
+@test "installAITools installs github-mcp-wrapper.sh as an executable" {
+	local ai_tools="$BATS_TEST_TMPDIR/AI-Tools"
+	mkdir -p "$ai_tools/skills"
+	printf 'claude\n' >"$ai_tools/CLAUDE.md"
+	printf 'statusline\n' >"$ai_tools/statusline.pl"
+	printf '#!/usr/bin/env bash\nexec true\n' >"$ai_tools/github-mcp-wrapper.sh"
+	chmod 644 "$ai_tools/github-mcp-wrapper.sh"
+
+	run installAITools "$ai_tools"
+
+	[ "$status" -eq 0 ]
+	run cat "$HOME/.claude/github-mcp-wrapper.sh"
+	[ "$output" = $'#!/usr/bin/env bash\nexec true' ]
+	[ -x "$HOME/.claude/github-mcp-wrapper.sh" ]
+}
+
+@test "installAITools installs installed_plugins.json with {{HOME}} expanded" {
+	local ai_tools="$BATS_TEST_TMPDIR/AI-Tools"
+	mkdir -p "$ai_tools/skills" "$ai_tools/plugins"
+	printf 'claude\n' >"$ai_tools/CLAUDE.md"
+	printf 'statusline\n' >"$ai_tools/statusline.pl"
+	printf '%s\n' '{"installPath": "{{HOME}}/.claude/plugins/cache/demo/1.0.0"}' >"$ai_tools/plugins/installed_plugins.json"
+
+	run installAITools "$ai_tools"
+
+	[ "$status" -eq 0 ]
+	run cat "$HOME/.claude/plugins/installed_plugins.json"
+	[ "$output" = "{\"installPath\": \"$HOME/.claude/plugins/cache/demo/1.0.0\"}" ]
+}
+
+@test "installAITools installs known_marketplaces.json with {{HOME}} expanded" {
+	local ai_tools="$BATS_TEST_TMPDIR/AI-Tools"
+	mkdir -p "$ai_tools/skills" "$ai_tools/plugins"
+	printf 'claude\n' >"$ai_tools/CLAUDE.md"
+	printf 'statusline\n' >"$ai_tools/statusline.pl"
+	printf '%s\n' '{"demo": {"installLocation": "{{HOME}}/.claude/plugins/marketplaces/demo"}}' >"$ai_tools/plugins/known_marketplaces.json"
+
+	run installAITools "$ai_tools"
+
+	[ "$status" -eq 0 ]
+	run cat "$HOME/.claude/plugins/known_marketplaces.json"
+	[ "$output" = "{\"demo\": {\"installLocation\": \"$HOME/.claude/plugins/marketplaces/demo\"}}" ]
 }

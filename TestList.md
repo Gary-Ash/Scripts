@@ -138,3 +138,21 @@
 - [x] the identity filter removes `lowerAutoWindowAskedOf`
 - [x] the identity filter removes `lowerAutoWindowToldTo`
 - [x] the identity filter removes `apiCreditLinkStatusCache`
+
+## update-dots.sh: keep .claude.json out of the dotfiles repository
+
+- [x] .claude.json in HOME is not copied into the repo copy
+- [x] a .claude.json.backup file in HOME is not copied into the repo copy
+
+## Move ~/.claude out of the dotfiles and into AI-Tools
+
+- [x] update-ai-tools.sh publishes settings.json
+- [x] update-ai-tools.sh publishes github-mcp-wrapper.sh
+- [x] update-ai-tools.sh publishes plugins/installed_plugins.json with the home folder written as {{HOME}}
+- [x] update-ai-tools.sh publishes settings.json with the home folder written as {{HOME}}
+- [x] update-ai-tools.sh publishes plugins/known_marketplaces.json without lastUpdated and with the home folder written as {{HOME}}
+- [x] update-dots.sh does not copy ~/.claude into the repo copy
+- [x] installAITools installs settings.json with {{HOME}} expanded to the home folder
+- [x] installAITools installs github-mcp-wrapper.sh as an executable
+- [x] installAITools installs plugins/installed_plugins.json with {{HOME}} expanded
+- [x] installAITools installs plugins/known_marketplaces.json with {{HOME}} expanded

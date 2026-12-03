@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Dec-2026  4:07pm
-# Modified :   1-Dec-2026  4:27pm
+# Modified :   3-Dec-2026  4:11pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -48,4 +48,19 @@ assert_identity_filter_removes() {
 @test "the identity filter removes privacyCheckupCache" {
 	assert_identity_filter_removes "privacyCheckupCache" \
 		'{"privacyCheckupCache": {"account-id": {"orgUuid": "org-id"}}, "autoUpdates": false}'
+}
+
+@test "the identity filter removes lowerAutoWindowAskedOf" {
+	assert_identity_filter_removes "lowerAutoWindowAskedOf" \
+		'{"lowerAutoWindowAskedOf": ["account-id"], "autoUpdates": false}'
+}
+
+@test "the identity filter removes lowerAutoWindowToldTo" {
+	assert_identity_filter_removes "lowerAutoWindowToldTo" \
+		'{"lowerAutoWindowToldTo": ["account-id"], "autoUpdates": false}'
+}
+
+@test "the identity filter removes apiCreditLinkStatusCache" {
+	assert_identity_filter_removes "apiCreditLinkStatusCache" \
+		'{"apiCreditLinkStatusCache": {"account-id:org-id:console": {"asks": 1}}, "autoUpdates": false}'
 }

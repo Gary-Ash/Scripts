@@ -135,3 +135,6 @@
 - [ ] the filter with no argument keeps `trainingConsentSettledAt`
 - [ ] the filter with no argument keeps `unusedLimitResetStatusCache`
 - [ ] the filter with no argument keeps `privacyCheckupCache`
+- [x] the identity filter removes `lowerAutoWindowAskedOf`
+- [x] the identity filter removes `lowerAutoWindowToldTo`
+- [x] the identity filter removes `apiCreditLinkStatusCache`

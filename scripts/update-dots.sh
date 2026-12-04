@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :   3-Dec-2026  5:12pm
+# Modified :   3-Dec-2026  7:06pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -242,15 +242,6 @@ buildRepository() {
 			mv -f "$file" "$dest"
 		fi
 	done
-
-	# every marketplace refresh rewrites lastUpdated, only the list of marketplaces
-	# itself is a preference
-	local -r marketplaces="$DOTFILES_DIR/home/.claude/plugins/known_marketplaces.json"
-	if [[ -f $marketplaces ]] && jq 'del(.[].lastUpdated)' "$marketplaces" >"$marketplaces.1"; then
-		mv "$marketplaces.1" "$marketplaces"
-	else
-		rm -f "$marketplaces.1"
-	fi
 
 	cp -f /opt/geedbla/scripts/bootstrap.sh "$DOTFILES_DIR"
 	rm -rf "$package_temp"
@@ -576,10 +567,10 @@ if [[ $# -gt 0 ]]; then
 		-h | --help)
 			cat <<-EOF
 				=================================================
-				 Update dot file repro on GitHub
+				 Build the dotfiles working copy for review
 				=================================================
 				   update-dots.sh --help for this help message
-				   update-dots.sh --package build the GitHub update without committing it
+				   update-dots.sh --package rebuild the existing working copy without re-cloning it
 			EOF
 			exit 0
 			;;

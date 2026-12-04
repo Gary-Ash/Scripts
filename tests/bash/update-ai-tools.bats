@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  15-Oct-2026  9:55pm
-# Modified :   3-Dec-2026  5:00pm
+# Modified :   3-Dec-2026  6:58pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -25,12 +25,6 @@ setup() {
 	export AI_TOOLS_REPO="$BATS_TEST_TMPDIR/remote.git"
 	export AI_TOOLS_DIR="$BATS_TEST_TMPDIR/AI-Tools"
 	export CLAUDE_DIR="$BATS_TEST_TMPDIR/claude"
-
-	# stands in for BBEdit, writing $COMMIT_MESSAGE as the message being edited
-	export COMMIT_MESSAGE="message"
-	export EDITOR="$BATS_TEST_TMPDIR/editor"
-	printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$COMMIT_MESSAGE" >"$1"\n' >"$EDITOR"
-	chmod +x "$EDITOR"
 
 	git init --quiet --bare "$AI_TOOLS_REPO"
 
@@ -55,34 +49,34 @@ remote_file() {
 	git --git-dir="$AI_TOOLS_REPO" show "main:$1"
 }
 
-@test "pushes a changed CLAUDE.md to GitHub" {
+@test "publishes a changed CLAUDE.md" {
 	printf 'new guidelines\n' >"$CLAUDE_DIR/CLAUDE.md"
 
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file CLAUDE.md)" = "new guidelines" ]
+	[ "$(cat "$AI_TOOLS_DIR/CLAUDE.md")" = "new guidelines" ]
 }
 
-@test "pushes settings.json to GitHub" {
+@test "publishes settings.json" {
 	printf '{"model": "opus"}\n' >"$CLAUDE_DIR/settings.json"
 
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file settings.json)" = '{"model": "opus"}' ]
+	[ "$(cat "$AI_TOOLS_DIR/settings.json")" = '{"model": "opus"}' ]
 }
 
-@test "pushes github-mcp-wrapper.sh to GitHub" {
+@test "publishes github-mcp-wrapper.sh" {
 	printf '#!/usr/bin/env bash\nexec true\n' >"$CLAUDE_DIR/github-mcp-wrapper.sh"
 
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file github-mcp-wrapper.sh)" = $'#!/usr/bin/env bash\nexec true' ]
+	[ "$(cat "$AI_TOOLS_DIR/github-mcp-wrapper.sh")" = $'#!/usr/bin/env bash\nexec true' ]
 }
 
-@test "pushes installed_plugins.json with the home folder written as {{HOME}}" {
+@test "publishes installed_plugins.json with the home folder written as {{HOME}}" {
 	export HOME="$BATS_TEST_TMPDIR/home"
 	mkdir -p "$CLAUDE_DIR/plugins"
 	printf '{"installPath": "%s/.claude/plugins/cache/demo/1.0.0"}\n' "$HOME" >"$CLAUDE_DIR/plugins/installed_plugins.json"
@@ -90,20 +84,20 @@ remote_file() {
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file plugins/installed_plugins.json)" = '{"installPath": "{{HOME}}/.claude/plugins/cache/demo/1.0.0"}' ]
+	[ "$(cat "$AI_TOOLS_DIR/plugins/installed_plugins.json")" = '{"installPath": "{{HOME}}/.claude/plugins/cache/demo/1.0.0"}' ]
 }
 
-@test "pushes settings.json with the home folder written as {{HOME}}" {
+@test "publishes settings.json with the home folder written as {{HOME}}" {
 	export HOME="$BATS_TEST_TMPDIR/home"
 	printf '{"statusLine": {"command": "%s/.claude/statusline.pl"}}\n' "$HOME" >"$CLAUDE_DIR/settings.json"
 
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file settings.json)" = '{"statusLine": {"command": "{{HOME}}/.claude/statusline.pl"}}' ]
+	[ "$(cat "$AI_TOOLS_DIR/settings.json")" = '{"statusLine": {"command": "{{HOME}}/.claude/statusline.pl"}}' ]
 }
 
-@test "pushes known_marketplaces.json without lastUpdated and with the home folder written as {{HOME}}" {
+@test "publishes known_marketplaces.json without lastUpdated and with the home folder written as {{HOME}}" {
 	export HOME="$BATS_TEST_TMPDIR/home"
 	mkdir -p "$CLAUDE_DIR/plugins"
 	printf '{"demo": {"installLocation": "%s/.claude/plugins/marketplaces/demo", "lastUpdated": "2026-12-03T16:50:00.000Z"}}\n' "$HOME" >"$CLAUDE_DIR/plugins/known_marketplaces.json"
@@ -111,7 +105,7 @@ remote_file() {
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file plugins/known_marketplaces.json | jq -c .)" = '{"demo":{"installLocation":"{{HOME}}/.claude/plugins/marketplaces/demo"}}' ]
+	[ "$(jq -c . "$AI_TOOLS_DIR/plugins/known_marketplaces.json")" = '{"demo":{"installLocation":"{{HOME}}/.claude/plugins/marketplaces/demo"}}' ]
 }
 
 @test "mirrors a published skill, including files deleted locally" {
@@ -125,12 +119,11 @@ remote_file() {
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(remote_file skills/bash-skill/SKILL.md)" = "new bash skill" ]
-	run remote_file skills/bash-skill/old.md
-	[ "$status" -ne 0 ]
+	[ "$(cat "$AI_TOOLS_DIR/skills/bash-skill/SKILL.md")" = "new bash skill" ]
+	[ ! -e "$AI_TOOLS_DIR/skills/bash-skill/old.md" ]
 }
 
-@test "succeeds without committing when nothing has changed" {
+@test "succeeds when nothing has changed" {
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
@@ -145,8 +138,7 @@ remote_file() {
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	run remote_file skills/snippetslab/SKILL.md
-	[ "$status" -ne 0 ]
+	[ ! -e "$AI_TOOLS_DIR/skills/snippetslab/SKILL.md" ]
 }
 
 @test "--package builds the working copy without pushing it" {
@@ -159,6 +151,18 @@ remote_file() {
 	[ "$(remote_file CLAUDE.md)" = "old guidelines" ]
 }
 
+@test "--package rebuilds the existing working copy without cloning" {
+	git clone --quiet "$AI_TOOLS_REPO" "$AI_TOOLS_DIR"
+	printf 'local only\n' >"$AI_TOOLS_DIR/local-only.txt"
+	printf 'new guidelines\n' >"$CLAUDE_DIR/CLAUDE.md"
+
+	run "$SCRIPT" --package
+
+	[ "$status" -eq 0 ]
+	[ "$(cat "$AI_TOOLS_DIR/CLAUDE.md")" = "new guidelines" ]
+	[ -e "$AI_TOOLS_DIR/local-only.txt" ]
+}
+
 @test "rejects an unknown option" {
 	run "$SCRIPT" --bogus
 
@@ -166,23 +170,14 @@ remote_file() {
 	[ "$(git --git-dir="$AI_TOOLS_REPO" rev-list --count main)" -eq 1 ]
 }
 
-@test "commits with the message written in the editor" {
+@test "leaves the rebuilt working copy uncommitted and pushes nothing" {
 	printf 'new guidelines\n' >"$CLAUDE_DIR/CLAUDE.md"
-	COMMIT_MESSAGE="[FEATURE] Tighten the guidelines"
 
 	run "$SCRIPT"
 
 	[ "$status" -eq 0 ]
-	[ "$(git --git-dir="$AI_TOOLS_REPO" log -1 --format=%s main)" = "[FEATURE] Tighten the guidelines" ]
-}
-
-@test "pushes nothing when the commit message is left blank" {
-	printf 'new guidelines\n' >"$CLAUDE_DIR/CLAUDE.md"
-
-	COMMIT_MESSAGE=""
-
-	run "$SCRIPT"
-
-	[ "$status" -eq 1 ]
+	[ "$(cat "$AI_TOOLS_DIR/CLAUDE.md")" = "new guidelines" ]
 	[ "$(remote_file CLAUDE.md)" = "old guidelines" ]
+	[ "$(git --git-dir="$AI_TOOLS_REPO" rev-list --count main)" -eq 1 ]
+	[ -n "$(git -C "$AI_TOOLS_DIR" status --porcelain)" ]
 }

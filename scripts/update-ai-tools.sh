@@ -3,11 +3,12 @@ set -euo pipefail
 #*****************************************************************************************
 # update-ai-tools.sh
 #
-# This script pushes my Claude Code configuration, skills and agents to my AI-Tools repository
+# This script builds my Claude Code configuration, skills and agents into my AI-Tools
+# working copy for review and commit
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  15-Oct-2026  9:55pm
-# Modified :   3-Dec-2026  5:00pm
+# Modified :   3-Dec-2026  6:58pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -47,6 +48,8 @@ readonly SKILLS=(
 # copy the configuration from ~/.claude into the repository working copy
 #****************************************************************************************
 buildRepository() {
+	mkdir -p "$AI_TOOLS_DIR"
+
 	for config_file in "${CONFIG_FILES[@]}"; do
 		[[ -f "$CLAUDE_DIR/$config_file" ]] || continue
 		cp -f "$CLAUDE_DIR/$config_file" "$AI_TOOLS_DIR/$config_file"
@@ -100,28 +103,6 @@ packageRepository() {
 	buildRepository
 }
 
-#****************************************************************************************
-# this function will update my AI-Tools repository on GitHub
-#****************************************************************************************
-updateGitHub() {
-	packageRepository
-
-	git -C "$AI_TOOLS_DIR" add -A
-
-	if git -C "$AI_TOOLS_DIR" diff --cached --quiet; then
-		echo "AI-Tools is already up to date"
-		return
-	fi
-
-	# git aborts the commit itself when the message comes back empty
-	if ! GIT_EDITOR="$EDITOR" git -C "$AI_TOOLS_DIR" commit --quiet; then
-		echo "No commit message given, nothing was pushed" >&2
-		return 1
-	fi
-
-	git -C "$AI_TOOLS_DIR" push --quiet
-}
-
 #*****************************************************************************************
 # script main line
 #*****************************************************************************************
@@ -130,16 +111,16 @@ if [[ $# -gt 0 ]]; then
 		-h | --help)
 			cat <<-EOF
 				=================================================
-				 Update AI-Tools repo on GitHub
+				 Build the AI-Tools working copy for review
 				=================================================
 				   update-ai-tools.sh --help for this help message
-				   update-ai-tools.sh --package build the GitHub update without pushing it
+				   update-ai-tools.sh --package rebuild the existing working copy without re-cloning it
 			EOF
 			exit 0
 			;;
 
 		-p | --package)
-			packageRepository
+			buildRepository
 			;;
 
 		*)
@@ -148,5 +129,5 @@ if [[ $# -gt 0 ]]; then
 			;;
 	esac
 else
-	updateGitHub
+	packageRepository
 fi

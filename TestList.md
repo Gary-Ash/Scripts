@@ -156,3 +156,10 @@
 - [x] installAITools installs github-mcp-wrapper.sh as an executable
 - [x] installAITools installs plugins/installed_plugins.json with {{HOME}} expanded
 - [x] installAITools installs plugins/known_marketplaces.json with {{HOME}} expanded
+
+## update-ai-tools.sh: leave the commit to the caller, as update-dots.sh does
+
+- [x] a run rebuilds the working copy and leaves the changes uncommitted, pushing nothing
+- [x] --package rebuilds the existing working copy without cloning
+- [ ] --help prints the usage banner and exits 0
+- [ ] a plain run whose clone fails leaves the existing working copy untouched and exits non-zero

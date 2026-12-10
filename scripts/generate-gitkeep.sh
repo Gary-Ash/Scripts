@@ -5,17 +5,17 @@ shopt -s nullglob dotglob
 # generate-gitkeep.sh
 #
 # create a shell script that traverses a directory tree and put a .gitkeep file in any
-# directory that does contain a file
+# directory that doesn't contain a file
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  10-Dec-2026  3:35pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
 
 TARGET="${1:-.}"
-
+find "$TARGET" -name ".gitkeep" -delete
 find "$TARGET" -name .git -prune -o -type d -print0 | while IFS= read -r -d '' dir; do
 	has_file=0
 

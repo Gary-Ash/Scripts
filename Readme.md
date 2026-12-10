@@ -29,6 +29,7 @@ A collection of utility scripts and shell libraries for macOS development, syste
 | [format-project.sh](#format-projectsh) | Bash | Format source code in projects |
 | [generate-gitkeep.sh](#generate-gitkeepsh) | Bash | Add .gitkeep files to empty directories |
 | [git-applescript-filter.sh](#git-applescript-filtersh) | Bash | Git clean/smudge filter for AppleScript |
+| [git-branches.sh](#git-branchessh) | Bash | Create the main, develop and testflight branches |
 | [git-log.sh](#git-logsh) | Bash | Pretty git log with signature highlighting |
 | [git-plist-filter.sh](#git-plist-filtersh) | Bash | Git clean/smudge filter for plist files |
 | [git-rebase-mine-to.sh](#git-rebase-mine-tosh) | Bash | Git merge and rebase utility |
@@ -148,6 +149,14 @@ A Git clean/smudge filter for compiled AppleScript (`.scpt`) files. In `--clean`
 ```
 *.scpt filter=applescript diff=applescript
 ```
+
+---
+
+### git-branches.sh
+
+Sets up the branches a project normally uses. It creates `main` and `develop` from the current commit if they don't exist, switches to `develop`, and creates `testflight` from it. Branches that already exist are left as they are. The repository must have at least one commit; with none, the script stops and asks for an initial commit.
+
+**Usage:** `git-branches.sh` (run inside the repository)
 
 ---
 
@@ -566,6 +575,7 @@ end to end against a local bare repository standing in for GitHub.
 
 | File | Covers |
 |------|--------|
+| `git-branches.bats` | Refusing a repository with no commits |
 | `update-ai-tools.bats` | Publishing the configuration and skills, the commit message editor, and `--package` |
 
 **Usage:**

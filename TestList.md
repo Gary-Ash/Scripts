@@ -163,3 +163,10 @@
 - [x] --package rebuilds the existing working copy without cloning
 - [ ] --help prints the usage banner and exits 0
 - [ ] a plain run whose clone fails leaves the existing working copy untouched and exits non-zero
+
+## git-branches.sh: refuse a repository with no commits
+
+- [x] in a repository with no commits the script exits non-zero, says to make an initial commit first, and creates no branches
+- [ ] outside a git repository the script exits 1 with "Not inside a Git repository" on stderr
+- [ ] in a repository with a commit the script creates main, develop and testflight and ends on develop
+- [ ] a second run when the branches already exist reports them and succeeds

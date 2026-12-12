@@ -5,7 +5,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  25-Nov-2026  4:54pm
-# Modified :  11-Dec-2026  7:51pm
+# Modified :  11-Dec-2026  9:29pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 # *****************************************************************************************
@@ -92,6 +92,55 @@ def test_podcast_play_state_key_is_removed_with_defaults_delete(monkeypatch, run
 
     assert ["defaults", "delete", str(prefs_dir / "com.apple.podcasts"), "playState:abc"] in run_calls
     assert plistlib.loads(plist_file.read_bytes()) == {"KeepMe": "yes"}
+
+
+def test_pixelmator_pro_last_used_keys_are_removed_with_defaults_delete(monkeypatch, run_calls, tmp_path):
+    prefs_dir = tmp_path / "Library/Containers/com.pixelmatorteam.pixelmator.x/Data/Library/Preferences"
+    prefs_dir.mkdir(parents=True)
+    plist_file = prefs_dir / "com.pixelmatorteam.pixelmator.x.plist"
+    plist_file.write_bytes(
+        plistlib.dumps({"lastUsedColorDepthType": 8, "lastUsedImageDPI": 72, "lastUsedImageSize": "{1806.22, 1016}", "lastUsedUnitType": 1, "lastLaunchedAppVersion": "3.7"}, fmt=plistlib.FMT_BINARY)
+    )
+    monkeypatch.setattr(ocd_cleanup, "HOME", str(tmp_path))
+
+    ocd_cleanup.pixelmatorPro()
+
+    domain = str(prefs_dir / "com.pixelmatorteam.pixelmator.x")
+    assert sorted(call for call in run_calls if call[:2] == ["defaults", "delete"]) == [
+        ["defaults", "delete", domain, "lastUsedColorDepthType"],
+        ["defaults", "delete", domain, "lastUsedImageDPI"],
+        ["defaults", "delete", domain, "lastUsedImageSize"],
+        ["defaults", "delete", domain, "lastUsedUnitType"],
+    ]
+    assert plistlib.loads(plist_file.read_bytes()) == {"lastLaunchedAppVersion": "3.7"}
+
+
+def test_pixelmator_pro_recents_collection_is_emptied_with_its_presets_deleted(monkeypatch, tmp_path):
+    library = tmp_path / "Library/Group Containers/4R6749AYRE.com.pixelmator/Library/Application Support/com.pixelmatorteam.pixelmator.x/Presets/Documents.library"
+    recents_id = "11111111-AAAA-4AAA-8AAA-111111111111"
+    other_id = "22222222-BBBB-4BBB-8BBB-222222222222"
+    recent_preset_ids = ["81E9A9BB-D3B6-4A9F-9AB6-E192618B3504", "B50D81AE-F328-4402-AE7B-B1EA8ADB4677"]
+    other_preset_id = "33333333-CCCC-4CCC-8CCC-333333333333"
+    files = {
+        f"collections/{recents_id}.plist": {"created-at-base-version": 726, "id": recents_id, "name": "Recents", "options": 18, "presets-list": recent_preset_ids},
+        f"collections/{other_id}.plist": {"created-at-base-version": 726, "id": other_id, "name": "Photo", "options": 18, "presets-list": [other_preset_id]},
+        f"presets/{recent_preset_ids[0]}.plist": {"id": recent_preset_ids[0], "name": "Custom"},
+        f"presets/{recent_preset_ids[1]}.plist": {"id": recent_preset_ids[1], "name": "Custom"},
+        f"presets/{other_preset_id}.plist": {"id": other_preset_id, "name": "Postcard"},
+    }
+    (library / "collections").mkdir(parents=True)
+    (library / "presets").mkdir()
+    for name, contents in files.items():
+        (library / name).write_bytes(plistlib.dumps(contents))
+    monkeypatch.setattr(ocd_cleanup, "HOME", str(tmp_path))
+
+    ocd_cleanup.pixelmatorPro()
+
+    assert {str(path.relative_to(library)): plistlib.loads(path.read_bytes()) for path in library.rglob("*.plist")} == {
+        f"collections/{recents_id}.plist": {"created-at-base-version": 726, "id": recents_id, "name": "Recents", "options": 18, "presets-list": []},
+        f"collections/{other_id}.plist": {"created-at-base-version": 726, "id": other_id, "name": "Photo", "options": 18, "presets-list": [other_preset_id]},
+        f"presets/{other_preset_id}.plist": {"id": other_preset_id, "name": "Postcard"},
+    }
 
 
 def test_texturepacker_users_key_is_removed_with_defaults_delete(monkeypatch, run_calls, tmp_path):

@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  11-Dec-2026  7:51pm
+# Modified :  11-Dec-2026  9:29pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -1130,6 +1130,34 @@ def podcastapp():
 
 
 # *****************************************************************************************
+# Pixelmator Pro
+# *****************************************************************************************
+def pixelmatorPro():
+    deleteKeysWithDefaults(
+        f"{HOME}/Library/Containers/com.pixelmatorteam.pixelmator.x/Data/Library/Preferences/com.pixelmatorteam.pixelmator.x.plist",
+        lambda key: key
+        in (
+            "lastUsedColorDepthType",
+            "lastUsedImageDPI",
+            "lastUsedImageSize",
+            "lastUsedUnitType",
+        ),
+    )
+
+    library = f"{HOME}/Library/Group Containers/4R6749AYRE.com.pixelmator/Library/Application Support/com.pixelmatorteam.pixelmator.x/Presets/Documents.library"
+    for collectionFile in glob.glob(f"{library}/collections/*.plist"):
+        collection, fmt = readPlist(collectionFile)
+        if collection is None or collection.get("name") != "Recents":
+            continue
+
+        for presetId in collection.get("presets-list", []):
+            removeTree(f"{library}/presets/{presetId}.plist", 0)
+
+        collection["presets-list"] = []
+        writePlist(collectionFile, collection, fmt)
+
+
+# *****************************************************************************************
 # strip the junk keys out of a single property list
 # *****************************************************************************************
 def processFile(plistFile):
@@ -1230,6 +1258,7 @@ def xcode():
 # *****************************************************************************************
 if __name__ == "__main__":
     podcastapp()
+    pixelmatorPro()
     texturePacker()
     BBEdit()
 

@@ -176,3 +176,11 @@
 - [x] ocd.sh deletes ~/.ruff_cache, folder included
 - [x] update-dots.sh does not copy ~/.ruff_cache into the repo copy
 - [x] the sync-mac.sh directory sync excludes .ruff_cache folders
+
+## ocd.sh: clear Pixelmator Pro's last used document settings
+
+- [x] pixelmatorPro removes each `lastUsed` key from Pixelmator Pro's preferences with `defaults delete`, and the other keys are kept
+- [x] pixelmatorPro empties the Recents collection in Documents.library and deletes the presets it listed, keeping the other collections and presets
+- ~~pixelmatorPro does nothing when the preferences file is missing or has none of the keys~~ (dropped: deleteKeysWithDefaults already guards both)
+- ~~pixelmatorPro keeps a `lastUsed` key that is not one of the four~~ (dropped: the code matches the four exact names)
+- ~~an unreadable collection, or a listed preset whose file is missing, does not stop the run~~ (dropped: readPlist and removeTree already guard both)

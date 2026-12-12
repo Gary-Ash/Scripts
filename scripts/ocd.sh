@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :   3-Dec-2026  3:53pm
+# Modified :  11-Dec-2026  7:51pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -682,6 +682,7 @@ ITEMS_TO_DELETE = (
     (f"{HOME}/.node_modules", 0),
     (f"{HOME}/.android/", 0),
     (f"{HOME}/.cache/", 0),
+    (f"{HOME}/.ruff_cache", 0),
     (f"{HOME}/.bash_history", 0),
     (f"{HOME}/.python_history", 0),
     (f"{HOME}/.zcompcache", 0),

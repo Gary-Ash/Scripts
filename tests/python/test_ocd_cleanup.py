@@ -5,7 +5,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  25-Nov-2026  4:54pm
-# Modified :  28-Nov-2026 10:50pm
+# Modified :  11-Dec-2026  7:51pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 # *****************************************************************************************
@@ -191,3 +191,7 @@ def test_sublime_merge_nav_root_is_set_with_defaults_write_string(monkeypatch, r
     plist = plistlib.loads(plist_file.read_bytes())
     assert plist["NSNavLastRootDirectory"] == f"{tmp_path}/Developer/"
     assert plist["KeepMe"] == "yes"
+
+
+def test_ruff_cache_in_home_is_deleted_with_its_folder():
+    assert (f"{ocd_cleanup.HOME}/.ruff_cache", 0) in ocd_cleanup.ITEMS_TO_DELETE

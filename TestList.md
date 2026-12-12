@@ -170,3 +170,8 @@
 - [ ] outside a git repository the script exits 1 with "Not inside a Git repository" on stderr
 - [ ] in a repository with a commit the script creates main, develop and testflight and ends on develop
 - [ ] a second run when the branches already exist reports them and succeeds
+
+## Ignore and delete ~/.ruff_cache
+
+- [x] ocd.sh deletes ~/.ruff_cache, folder included
+- [x] update-dots.sh does not copy ~/.ruff_cache into the repo copy

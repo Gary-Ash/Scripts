@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  13-Nov-2026 10:10pm
-# Modified :   3-Dec-2026  5:06pm
+# Modified :  11-Dec-2026  7:51pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -143,4 +143,14 @@ setup() {
 
 	[ "$status" -eq 0 ]
 	[ ! -e "$HOME/Downloads/dotfiles/home/.claude" ]
+}
+
+@test "~/.ruff_cache in HOME is not copied into the repo copy" {
+	mkdir -p "$HOME/.ruff_cache/0.1.0"
+	printf 'cache\n' >"$HOME/.ruff_cache/0.1.0/entry"
+
+	run "$SCRIPT" --package
+
+	[ "$status" -eq 0 ]
+	[ ! -e "$HOME/Downloads/dotfiles/home/.ruff_cache" ]
 }

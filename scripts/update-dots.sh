@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :   3-Dec-2026  7:06pm
+# Modified :  11-Dec-2026  7:51pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -56,6 +56,7 @@ dot-files() {
 		"$HOME/.CFUserTextEncoding"
 		"$HOME/.cups"
 		"$HOME/.cache"
+		"$HOME/.ruff_cache"
 		"$HOME/.DS_Store"
 		"$HOME/.Trash"
 		"$HOME/.konan"

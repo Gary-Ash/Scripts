@@ -175,3 +175,4 @@
 
 - [x] ocd.sh deletes ~/.ruff_cache, folder included
 - [x] update-dots.sh does not copy ~/.ruff_cache into the repo copy
+- [x] the sync-mac.sh directory sync excludes .ruff_cache folders

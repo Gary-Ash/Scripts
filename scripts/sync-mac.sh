@@ -7,7 +7,7 @@ set -Eeuo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  14-Nov-2026  9:42pm
+# Modified :  11-Dec-2026  7:54pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -130,7 +130,7 @@ sync_directories() {
 
 		local remote_dir="${dir// /\\ }"
 		if ! rsync_to_target "rsync of ${dir} to ${target_system}" "${target_system}" \
-			--delete "${dir}/" "${target_system}:${remote_dir}/"; then
+			--delete --exclude=.ruff_cache "${dir}/" "${target_system}:${remote_dir}/"; then
 			status=1
 			continue
 		fi

@@ -184,3 +184,9 @@
 - ~~pixelmatorPro does nothing when the preferences file is missing or has none of the keys~~ (dropped: deleteKeysWithDefaults already guards both)
 - ~~pixelmatorPro keeps a `lastUsed` key that is not one of the four~~ (dropped: the code matches the four exact names)
 - ~~an unreadable collection, or a listed preset whose file is missing, does not stop the run~~ (dropped: readPlist and removeTree already guard both)
+
+## generate-gitkeep.sh: leave folders git ignores alone
+
+- [x] a folder git ignores gets no .gitkeep, and an empty folder git doesn't ignore still does
+- [ ] outside a git repository every empty folder still gets a .gitkeep
+- [ ] a folder argument in another repository follows that repository's ignore rules

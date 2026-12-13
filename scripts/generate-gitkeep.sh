@@ -9,7 +9,7 @@ shopt -s nullglob dotglob
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  12-Dec-2026  7:07pm
+# Modified :  12-Dec-2026  7:10pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -30,11 +30,8 @@ find "$TARGET" -name .git -prune -o -type d -print0 | while IFS= read -r -d '' d
 		fi
 	done
 
-	if git -C "$dir" check-ignore -q . 2>/dev/null; then
-		continue # git ignores this folder
-	fi
-
-	if [[ $has_file -eq 0 ]]; then
+	# Leave out the folders git ignores; outside a repository nothing is ignored
+	if [[ $has_file -eq 0 ]] && ! git -C "$dir" check-ignore -q . 2>/dev/null; then
 		touch "$dir/.gitkeep"
 	fi
 done

@@ -38,6 +38,8 @@ A collection of utility scripts and shell libraries for macOS development, syste
 | [meeting-direct-link.py](#meeting-direct-linkpy) | Python | Convert meeting URLs to app links |
 | [new-xcode-project.py](#new-xcode-projectpy) | Python | Generate Xcode projects from templates |
 | [ocd.sh](#ocdsh) | Bash | System cleanup and maintenance |
+| [rebuild-python.sh](#rebuild-pythonsh) | Bash | Rebuild the Python virtual environment on the latest Homebrew Python |
+| [rebuild-ruby.sh](#rebuild-rubysh) | Bash | Rebuild the rbenv Ruby on the latest release |
 | [refresh-compile-commands.sh](#refresh-compile-commandssh) | Bash | Regenerate LSP compile_commands.json |
 | [rename_snippets.py](#rename_snippetspy) | Python | Rename Xcode code snippet files after their titles |
 | [reset-dates.py](#reset-datespy) | Python | Reset file dates and copyright headers |
@@ -233,6 +235,26 @@ Generates a new Xcode project from customizable templates. Supports options for 
 Comprehensive macOS system maintenance script that updates Homebrew, gems, pip, and npm packages; cleans caches, history, and temporary files; resets application preferences; clears browser data; and performs various system optimizations. It also deletes all YouTube history from Google My Activity through Safari, which must be signed in to Google for that step to work.
 
 **Usage:** `ocd.sh [restart|off]`
+
+---
+
+### rebuild-python.sh
+
+Destroys the Python virtual environment at `/opt/venv/python3` and rebuilds it on the latest Homebrew Python, then reinstalls the latest versions of the packages that were installed. The package names are saved to `~/.cache/rebuild-python/packages.txt` (under `$XDG_CACHE_HOME` when it is set) before anything changes, and the script stops without touching the environment if they cannot be read or Homebrew fails.
+
+**Usage:** `rebuild-python.sh`
+
+**Note:** If the final package install fails, don't rerun the script, because that replaces the saved list with the new environment's empty one. Finish by hand with `/opt/venv/python3/bin/python3 -m pip install -r ~/.cache/rebuild-python/packages.txt`.
+
+---
+
+### rebuild-ruby.sh
+
+Uninstalls every Ruby that rbenv holds and installs the latest stable release, makes it the global version, then reinstalls the latest versions of the gems that were installed. It upgrades `ruby-build` first so the newest release is known. The gem names, leaving out gems installed only as Ruby's defaults, are saved to `~/.cache/rebuild-ruby/gems.txt` (under `$XDG_CACHE_HOME` when it is set), and the script stops before uninstalling anything if they cannot be read or no stable release is found.
+
+**Usage:** `rebuild-ruby.sh`
+
+**Note:** If the final gem install fails, don't rerun the script, because that replaces the saved list with the new Ruby's own gems. Finish by hand with `xargs gem install <~/.cache/rebuild-ruby/gems.txt`, then `rbenv rehash`.
 
 ---
 
@@ -576,6 +598,8 @@ end to end against a local bare repository standing in for GitHub.
 | File | Covers |
 |------|--------|
 | `git-branches.bats` | Refusing a repository with no commits |
+| `rebuild-python.bats` | Saving the package list, rebuilding the virtual environment, and stopping when the list cannot be read |
+| `rebuild-ruby.bats` | Saving the gem list, choosing the latest stable release, rebuilding Ruby, and stopping before anything is uninstalled |
 | `update-ai-tools.bats` | Publishing the configuration and skills, the commit message editor, and `--package` |
 
 **Usage:**

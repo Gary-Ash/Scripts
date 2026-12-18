@@ -201,6 +201,9 @@
 - [x] main stops before uninstalling anything when no stable Ruby version is found
 - ~~main stops before uninstalling anything when `rbenv install -l` fails~~ (dropped: the no-stable-version guard covers it)
 - ~~main skips the uninstalls when no Ruby version is installed~~ (dropped: the uninstall loop reads empty input)
+- [x] a rerun after a failed gem install reinstalls the gems saved before the failure
+- [x] a rerun when rbenv has no Ruby left installs the saved gems and none of macOS's own, which `gem` then lists
+- [x] a rerun after a failed rebuild goes ahead with the saved gems when the gem list cannot be read
 
 ## rebuild-python.sh: rebuild the Python venv on the latest Homebrew Python with the installed packages
 
@@ -208,3 +211,6 @@
 - [x] main saves the package list, runs `brew install python3`, recreates $VENV with `$(brew --prefix python3)/libexec/bin/python3 -m venv --clear`, and installs the saved packages with the new venv's pip
 - [x] main stops before recreating the venv when the package list cannot be read
 - ~~main stops before recreating the venv when `brew install python3` fails~~ (dropped: `set -e` stops the script)
+- [x] a rerun after a failed package install reinstalls the packages saved before the failure
+- [x] a rerun after a failed rebuild goes ahead with the saved packages when the package list cannot be read
+- ~~a package uninstalled since the last finished rebuild is not brought back~~ (dropped: verified by hand)

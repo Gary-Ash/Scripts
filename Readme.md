@@ -244,7 +244,7 @@ Destroys the Python virtual environment at `/opt/venv/python3` and rebuilds it o
 
 **Usage:** `rebuild-python.sh`
 
-**Note:** If the final package install fails, don't rerun the script, because that replaces the saved list with the new environment's empty one. Finish by hand with `/opt/venv/python3/bin/python3 -m pip install -r ~/.cache/rebuild-python/packages.txt`.
+**Note:** If a rebuild fails partway, run the script again. An `unfinished` file beside the saved list marks the failed rebuild, so the rerun keeps the saved packages and adds any the half-built environment holds. The file is removed once the packages are back.
 
 ---
 
@@ -254,7 +254,7 @@ Uninstalls every Ruby that rbenv holds and installs the latest stable release, m
 
 **Usage:** `rebuild-ruby.sh`
 
-**Note:** If the final gem install fails, don't rerun the script, because that replaces the saved list with the new Ruby's own gems. Finish by hand with `xargs gem install <~/.cache/rebuild-ruby/gems.txt`, then `rbenv rehash`.
+**Note:** If a rebuild fails partway, run the script again. An `unfinished` file beside the saved list marks the failed rebuild, so the rerun keeps the saved gems and adds any the Ruby left in rbenv holds. The file is removed once the gems are back.
 
 ---
 
@@ -598,8 +598,8 @@ end to end against a local bare repository standing in for GitHub.
 | File | Covers |
 |------|--------|
 | `git-branches.bats` | Refusing a repository with no commits |
-| `rebuild-python.bats` | Saving the package list, rebuilding the virtual environment, and stopping when the list cannot be read |
-| `rebuild-ruby.bats` | Saving the gem list, choosing the latest stable release, rebuilding Ruby, and stopping before anything is uninstalled |
+| `rebuild-python.bats` | Saving the package list, rebuilding the virtual environment, stopping when the list cannot be read, and rerunning after a failed rebuild |
+| `rebuild-ruby.bats` | Saving the gem list, choosing the latest stable release, rebuilding Ruby, stopping before anything is uninstalled, and rerunning after a failed rebuild |
 | `update-ai-tools.bats` | Publishing the configuration and skills, the commit message editor, and `--package` |
 
 **Usage:**

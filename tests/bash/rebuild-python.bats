@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  17-Dec-2026  8:09pm
-# Modified :  17-Dec-2026  8:25pm
+# Modified :  17-Dec-2026  8:46pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -40,6 +40,15 @@ logged_stub() {
 	} | stub "$2"
 }
 
+# stubs the venv's python3 from before the rebuild, with packaging, pip, and ruff installed
+stub_old_venv() {
+	logged_stub old-venv-python "$VENV/bin/python3" <<-'EOF'
+		if [[ "$1 $2 $3" == "-m pip list" ]]; then
+			printf '%s\n' 'packaging==25.0' 'pip==25.3' 'ruff==0.14.5'
+		fi
+	EOF
+}
+
 # stubs brew and its python3, whose "-m venv --clear" puts a logged python3 in the venv
 stub_homebrew() {
 	logged_stub new-venv-python "$BATS_TEST_TMPDIR/new-venv-python" </dev/null
@@ -53,6 +62,11 @@ stub_homebrew() {
 			printf '%s\n' "$BATS_TEST_TMPDIR/homebrew-python"
 		fi
 	EOF
+}
+
+# runs main in a child bash, so a failing step aborts it as it does in real use
+run_main_with_errexit() {
+	run bash -c 'source "$1"; VENV="$2"; main' _ "$SCRIPT" "$BATS_TEST_TMPDIR/venv"
 }
 
 @test "installed_packages prints package names without versions and skips pip" {
@@ -70,11 +84,7 @@ stub_homebrew() {
 }
 
 @test "main rebuilds the venv on the latest Homebrew Python and reinstalls the saved packages" {
-	logged_stub old-venv-python "$VENV/bin/python3" <<-'EOF'
-		if [[ "$1 $2 $3" == "-m pip list" ]]; then
-			printf '%s\n' 'packaging==25.0' 'pip==25.3' 'ruff==0.14.5'
-		fi
-	EOF
+	stub_old_venv
 	stub_homebrew
 
 	run main
@@ -103,4 +113,52 @@ new-venv-python -m pip install -r $BATS_TEST_TMPDIR/cache/rebuild-python/package
 	grep -q '^old-venv-python -m pip list' "$BATS_TEST_TMPDIR/calls"
 	[ "$(awk '/^brew install|^homebrew-python -m venv|-m pip install/' "$BATS_TEST_TMPDIR/calls")" = "" ]
 	[[ "$output" == *"cannot read the installed package list"* ]]
+}
+
+@test "main reinstalls the packages saved before a failed package install when rerun" {
+	stub_old_venv
+	stub_homebrew
+	logged_stub new-venv-python "$BATS_TEST_TMPDIR/new-venv-python" <<-'EOF'
+		if [[ "$1 $2 $3" == "-m pip list" ]]; then
+			printf '%s\n' 'pip==25.3'
+		elif [[ "$1 $2 $3" == "-m pip install" && -e "$BATS_TEST_TMPDIR/pip-install-fails" ]]; then
+			exit 1
+		fi
+	EOF
+
+	touch "$BATS_TEST_TMPDIR/pip-install-fails"
+	run_main_with_errexit
+	[ "$status" -ne 0 ]
+
+	rm "$BATS_TEST_TMPDIR/pip-install-fails" "$BATS_TEST_TMPDIR/calls"
+	run_main_with_errexit
+	[ "$status" -eq 0 ]
+	[ "$(cat "$XDG_CACHE_HOME/rebuild-python/packages.txt")" = $'packaging\nruff' ]
+	grep -q -x -F "new-venv-python -m pip install -r $BATS_TEST_TMPDIR/cache/rebuild-python/packages.txt" "$BATS_TEST_TMPDIR/calls"
+}
+
+@test "main goes ahead with the saved packages when rerun after a failed rebuild left no readable package list" {
+	stub_old_venv
+	stub_homebrew
+	logged_stub homebrew-python "$BATS_TEST_TMPDIR/homebrew-python/libexec/bin/python3" <<-'EOF'
+		if [[ "$1 $2 $3" == "-m venv --clear" ]]; then
+			if [[ -e "$BATS_TEST_TMPDIR/venv-fails" ]]; then
+				rm "$4/bin/python3"
+				exit 1
+			fi
+			cp "$BATS_TEST_TMPDIR/new-venv-python" "$4/bin/python3"
+		fi
+	EOF
+
+	touch "$BATS_TEST_TMPDIR/venv-fails"
+	run_main_with_errexit
+	[ "$status" -ne 0 ]
+	# proves the first run got as far as wiping the venv
+	[ ! -e "$VENV/bin/python3" ]
+
+	rm "$BATS_TEST_TMPDIR/venv-fails" "$BATS_TEST_TMPDIR/calls"
+	run_main_with_errexit
+	[ "$status" -eq 0 ]
+	[ "$(cat "$XDG_CACHE_HOME/rebuild-python/packages.txt")" = $'packaging\nruff' ]
+	grep -q -x -F "new-venv-python -m pip install -r $BATS_TEST_TMPDIR/cache/rebuild-python/packages.txt" "$BATS_TEST_TMPDIR/calls"
 }

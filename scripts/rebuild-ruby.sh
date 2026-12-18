@@ -8,7 +8,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  17-Dec-2026  4:26pm
-# Modified :  17-Dec-2026  5:03pm
+# Modified :  17-Dec-2026  9:01pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -34,7 +34,9 @@ latest_ruby_version() {
 }
 
 main() {
-	local gems_file="${XDG_CACHE_HOME:-$HOME/.cache}/rebuild-ruby/gems.txt"
+	local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/rebuild-ruby"
+	local gems_file="$cache_dir/gems.txt"
+	local unfinished="$cache_dir/unfinished"
 	local latest version
 
 	brew upgrade ruby-build
@@ -43,11 +45,21 @@ main() {
 		printf 'rebuild-ruby: no stable Ruby release found\n' >&2
 		return 1
 	fi
-	mkdir -p "$(dirname "$gems_file")"
-	if ! installed_gems >"$gems_file"; then
-		printf 'rebuild-ruby: cannot read the installed gem list\n' >&2
-		return 1
+	mkdir -p "$cache_dir"
+	# The marker means an earlier rebuild died after uninstalling Ruby, so keep its saved
+	# list and add to it, and what is left of rbenv may not be able to list anything
+	if [[ ! -e $unfinished ]]; then
+		: >"$gems_file"
 	fi
+	# With no Ruby left in rbenv, gem is macOS's own and lists the wrong gems
+	if [[ ! -e $unfinished || -n $(rbenv versions --bare) ]]; then
+		if ! installed_gems >>"$gems_file" && [[ ! -e $unfinished ]]; then
+			printf 'rebuild-ruby: cannot read the installed gem list\n' >&2
+			return 1
+		fi
+	fi
+	sort -u -o "$gems_file" "$gems_file"
+	touch "$unfinished"
 	while IFS= read -r version; do
 		rbenv uninstall -f "$version"
 	done < <(rbenv versions --bare)
@@ -55,6 +67,7 @@ main() {
 	rbenv global "$latest"
 	xargs gem install <"$gems_file"
 	rbenv rehash
+	rm "$unfinished"
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then

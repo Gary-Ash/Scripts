@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :   3-Dec-2026  5:41pm
+# Modified :  17-Dec-2026 10:09pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -18,7 +18,6 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 RUBY_VERSION="4.0.1"
 PYTHON_VENV="/opt/venv/python3"
-PYTHON_BIN="/opt/homebrew/opt/python@3.14/bin/python3.14"
 
 setZDOTDIR() {
 	cat <<'EOF' | sudo tee -a /etc/zshenv &>/dev/null
@@ -117,6 +116,13 @@ installAITools() {
 		chmod 755 "$HOME/.claude/github-mcp-wrapper.sh"
 	fi
 	"${RSYNC[@]}" "$ai_tools/skills/" "$HOME/.claude/skills/"
+}
+
+# Install first: brew --prefix names the latest version even when it isn't
+# installed, so an out-of-date Brewfile would otherwise break this.
+createPythonVenv() {
+	brew install python3
+	"$(brew --prefix python3)/bin/python3" -m venv "$PYTHON_VENV"
 }
 
 main() {
@@ -218,7 +224,7 @@ main() {
 	export PATH="$RBENV_ROOT/shims:$PATH"
 
 	if [[ ! -e "$PYTHON_VENV/pyvenv.cfg" ]]; then
-		"$PYTHON_BIN" -m venv "$PYTHON_VENV"
+		createPythonVenv
 	fi
 	# shellcheck disable=SC1091
 	source "$PYTHON_VENV/bin/activate"

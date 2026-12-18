@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  17-Dec-2026  8:09pm
-# Modified :  17-Dec-2026  8:46pm
+# Modified :  17-Dec-2026 10:02pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -18,7 +18,7 @@ setup() {
 	# shellcheck source=/dev/null
 	source "$SCRIPT"
 	VENV="$BATS_TEST_TMPDIR/venv"
-	mkdir -p "$VENV/bin" "$BATS_TEST_TMPDIR/homebrew-python/libexec/bin" "$BATS_TEST_TMPDIR/bin"
+	mkdir -p "$VENV/bin" "$BATS_TEST_TMPDIR/homebrew-python/bin" "$BATS_TEST_TMPDIR/bin"
 	PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 	export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/cache"
 }
@@ -52,7 +52,7 @@ stub_old_venv() {
 # stubs brew and its python3, whose "-m venv --clear" puts a logged python3 in the venv
 stub_homebrew() {
 	logged_stub new-venv-python "$BATS_TEST_TMPDIR/new-venv-python" </dev/null
-	logged_stub homebrew-python "$BATS_TEST_TMPDIR/homebrew-python/libexec/bin/python3" <<-'EOF'
+	logged_stub homebrew-python "$BATS_TEST_TMPDIR/homebrew-python/bin/python3" <<-'EOF'
 		if [[ "$1 $2 $3" == "-m venv --clear" ]]; then
 			cp "$BATS_TEST_TMPDIR/new-venv-python" "$4/bin/python3"
 		fi
@@ -140,7 +140,7 @@ new-venv-python -m pip install -r $BATS_TEST_TMPDIR/cache/rebuild-python/package
 @test "main goes ahead with the saved packages when rerun after a failed rebuild left no readable package list" {
 	stub_old_venv
 	stub_homebrew
-	logged_stub homebrew-python "$BATS_TEST_TMPDIR/homebrew-python/libexec/bin/python3" <<-'EOF'
+	logged_stub homebrew-python "$BATS_TEST_TMPDIR/homebrew-python/bin/python3" <<-'EOF'
 		if [[ "$1 $2 $3" == "-m venv --clear" ]]; then
 			if [[ -e "$BATS_TEST_TMPDIR/venv-fails" ]]; then
 				rm "$4/bin/python3"

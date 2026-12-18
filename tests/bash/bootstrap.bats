@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Dec-2026  3:48pm
-# Modified :   3-Dec-2026  5:37pm
+# Modified :  17-Dec-2026 10:09pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -106,4 +106,30 @@ setup() {
 	[ "$status" -eq 0 ]
 	run cat "$HOME/.claude/plugins/known_marketplaces.json"
 	[ "$output" = "{\"demo\": {\"installLocation\": \"$HOME/.claude/plugins/marketplaces/demo\"}}" ]
+}
+
+@test "createPythonVenv creates the venv with the latest Homebrew Python after installing it" {
+	PYTHON_VENV="$BATS_TEST_TMPDIR/venv"
+	mkdir -p "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/homebrew-python/bin"
+	cat >"$BATS_TEST_TMPDIR/bin/brew" <<-'STUB'
+		#!/usr/bin/env bash
+		if [[ "$*" == "--prefix python3" ]]; then
+			printf '%s\n' "$BATS_TEST_TMPDIR/homebrew-python"
+		else
+			printf 'brew %s\n' "$*" >>"$BATS_TEST_TMPDIR/calls"
+		fi
+	STUB
+	cat >"$BATS_TEST_TMPDIR/homebrew-python/bin/python3" <<-'STUB'
+		#!/usr/bin/env bash
+		printf 'homebrew-python %s\n' "$*" >>"$BATS_TEST_TMPDIR/calls"
+	STUB
+	chmod +x "$BATS_TEST_TMPDIR/bin/brew" "$BATS_TEST_TMPDIR/homebrew-python/bin/python3"
+	touch "$BATS_TEST_TMPDIR/calls"
+	PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+
+	run createPythonVenv
+
+	[ "$status" -eq 0 ]
+	[ "$(cat "$BATS_TEST_TMPDIR/calls")" = "brew install python3
+homebrew-python -m venv $PYTHON_VENV" ]
 }

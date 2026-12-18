@@ -127,6 +127,12 @@
 - [ ] a config.local at a deeper path, such as home/sub/.config/git/config.local, is still replaced
 - [ ] decide what happens when config.local in $HOME is a dangling symlink
 
+## bootstrap.sh: create the Python venv on the latest Homebrew Python
+
+- [x] createPythonVenv runs `brew install python3`, then creates $PYTHON_VENV with `$(brew --prefix python3)/bin/python3 -m venv`
+- ~~createPythonVenv stops before creating the venv when `brew install python3` fails~~ (dropped: `set -e` stops the script)
+- [ ] main skips createPythonVenv when $PYTHON_VENV/pyvenv.cfg already exists
+
 ## claude-scrub.sh: strip the cached entries that name the account
 
 - [x] the identity filter removes `trainingConsentSettledAt`
@@ -214,3 +220,4 @@
 - [x] a rerun after a failed package install reinstalls the packages saved before the failure
 - [x] a rerun after a failed rebuild goes ahead with the saved packages when the package list cannot be read
 - ~~a package uninstalled since the last finished rebuild is not brought back~~ (dropped: verified by hand)
+- [x] main recreates $VENV with `$(brew --prefix python3)/bin/python3`, since Homebrew ships no `libexec/bin/python3`

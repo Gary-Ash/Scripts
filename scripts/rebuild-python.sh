@@ -8,7 +8,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  17-Dec-2026  8:09pm
-# Modified :  17-Dec-2026  8:46pm
+# Modified :  17-Dec-2026 10:02pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -37,7 +37,7 @@ main() {
 	fi
 	sort -u -o "$packages_file" "$packages_file"
 	brew install python3
-	python="$(brew --prefix python3)/libexec/bin/python3"
+	python="$(brew --prefix python3)/bin/python3"
 	touch "$unfinished"
 	"$python" -m venv --clear "$VENV"
 	"$VENV/bin/python3" -m pip install -r "$packages_file"

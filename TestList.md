@@ -190,3 +190,14 @@
 - [x] a folder git ignores gets no .gitkeep, and an empty folder git doesn't ignore still does
 - [ ] outside a git repository every empty folder still gets a .gitkeep
 - [ ] a folder argument in another repository follows that repository's ignore rules
+
+## rebuild-ruby.sh: rebuild the rbenv Ruby on the latest release with the installed gems
+
+- [x] installed_gems prints the names from `gem list`, skipping gems installed only as default gems
+- [x] latest_ruby_version prints the newest stable x.y.z from `rbenv install -l`, ignoring jruby, mruby, truffleruby, and previews
+- [x] main upgrades ruby-build, saves the gem list, uninstalls every `rbenv versions --bare` version, installs the latest, sets it global, installs the saved gems, and rehashes
+- [x] main stops before uninstalling anything when the gem list cannot be read
+- ~~main skips `gem install` when there are no gems to restore~~ (dropped: macOS xargs runs nothing on empty input, verified by hand)
+- [x] main stops before uninstalling anything when no stable Ruby version is found
+- ~~main stops before uninstalling anything when `rbenv install -l` fails~~ (dropped: the no-stable-version guard covers it)
+- ~~main skips the uninstalls when no Ruby version is installed~~ (dropped: the uninstall loop reads empty input)

@@ -112,7 +112,7 @@ new-venv-python -m pip install -r $BATS_TEST_TMPDIR/cache/rebuild-python/package
 	# proves the log exists, so the empty match below means no such calls were made
 	grep -q '^old-venv-python -m pip list' "$BATS_TEST_TMPDIR/calls"
 	[ "$(awk '/^brew install|^homebrew-python -m venv|-m pip install/' "$BATS_TEST_TMPDIR/calls")" = "" ]
-	[[ "$output" == *"cannot read the installed package list"* ]]
+	[[ $output == *"cannot read the installed package list"* ]]
 }
 
 @test "main reinstalls the packages saved before a failed package install when rerun" {

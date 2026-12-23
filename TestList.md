@@ -245,3 +245,10 @@
 
 - [x] every script header in a project.xcproj gets a new Created time, an empty Modified and the new copyright line, with the quotes and commas around them intact
 - [x] a project.xcproj gets the company as `"organization"` when its organization is a known one, even with no copyright line in the file or with someone else's copyright line first
+
+## Xcode templates: TestFlight workflow and ci.sh simulator
+
+- [x] increment-build-number.sh raises every build number in project.xcproj by one in Release and TestFlight builds
+- [x] ci.sh tests on a simulator when a physical iPhone is listed before the simulators
+- [x] testflight.yaml archives for macOS when the project doesn't support iOS
+- [x] testflight.yaml archives the project's first scheme when no scheme has the project's name

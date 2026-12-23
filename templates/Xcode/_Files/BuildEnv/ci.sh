@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  22-Dec-2026  9:37pm
+# Modified :  22-Dec-2026 10:29pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -42,7 +42,7 @@ if [[ -z $ProjectFile ]]; then
 fi
 
 Scheme="$(xcodebuild -list -json | jq -r '.project.schemes[0]')" 2>/dev/null
-Simulator=$(xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//" 2>/dev/null)
+Simulator=$(xcrun xctrace list devices 2>&1 | sed -n '/^== Simulators/,$p' | grep -oE 'iPhone.*?[^\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//" 2>/dev/null)
 
 if [[ $ProjectFile =~ .*\.xcworkspace$ ]]; then
 	ProjectFlag="-workspace"

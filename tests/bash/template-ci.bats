@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  22-Dec-2026  8:23pm
-# Modified :  22-Dec-2026  9:40pm
+# Modified :  22-Dec-2026 10:29pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -22,7 +22,9 @@ setup() {
 	# logs the arguments of each build or test run, and fails the runs and build settings
 	# reads matching the pattern in XCODEBUILD_FAIL, when a test exports one, with code 65;
 	# the project supports PROJECT_PLATFORMS, when a test exports one, or iOS and macOS;
-	# the sw_vers stub prints RUNNER_MACOS, when a test exports one, or 27.3
+	# the sw_vers stub prints RUNNER_MACOS, when a test exports one, or 27.3;
+	# the xcrun stub lists one simulator, laid out as xctrace does, and the physical device
+	# in CONNECTED_DEVICE, when a test exports one, ahead of it
 	BIN="$BATS_TEST_TMPDIR/bin"
 	export XCODEBUILD_LOG="$BATS_TEST_TMPDIR/xcodebuild.log"
 	mkdir -p "$BIN"
@@ -50,7 +52,19 @@ case " $* " in
 	;;
 esac
 STUB
-	printf '#!/usr/bin/env bash\necho "iPhone 17 Simulator (27.3) (UDID)"\n' >"$BIN/xcrun"
+	cat >"$BIN/xcrun" <<'STUB'
+#!/usr/bin/env bash
+echo "== Devices =="
+echo "Some Mac (12345678-ABCD)"
+if [[ -n "${CONNECTED_DEVICE:-}" ]]; then
+	echo "$CONNECTED_DEVICE"
+fi
+echo
+echo "== Devices Offline =="
+echo
+echo "== Simulators =="
+echo "iPhone 17 Simulator (27.3) (UDID)"
+STUB
 	cat >"$BIN/sw_vers" <<'STUB'
 #!/usr/bin/env bash
 echo "${RUNNER_MACOS:-27.3}"
@@ -135,4 +149,19 @@ EXPECTED
 	diff /dev/null "$XCODEBUILD_LOG"
 	grep -Fx "No tests were run: this macOS can't test any platform the project supports" <<<"$output"
 	[ "$status" -ne 0 ]
+}
+
+@test "iOS tests run on a simulator when a physical iPhone is listed first" {
+	export CONNECTED_DEVICE="Test iPhone (27.3.1) (00008130-0000000000000000)"
+
+	run_ci
+
+	echo "$output"
+	grep "platform=iOS" "$XCODEBUILD_LOG" | diff - <(
+		cat <<'EXPECTED'
+build-for-testing -quiet -project ./Demo.xcodeproj -scheme Demo -destination platform=iOS Simulator,name=iPhone 17
+test-without-building -quiet -project ./Demo.xcodeproj -scheme Demo -destination platform=iOS Simulator,name=iPhone 17
+EXPECTED
+	)
+	[ "$status" -eq 0 ]
 }

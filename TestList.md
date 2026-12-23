@@ -221,3 +221,27 @@
 - [x] a rerun after a failed rebuild goes ahead with the saved packages when the package list cannot be read
 - ~~a package uninstalled since the last finished rebuild is not brought back~~ (dropped: verified by hand)
 - [x] main recreates $VENV with `$(brew --prefix python3)/bin/python3`, since Homebrew ships no `libexec/bin/python3`
+
+## new-xcode-project.py: generate from the Xcode 27 JSON (project.xcproj) templates
+
+- [x] a template with no Resources folder generates a project with no Assets.xcassets
+- ~~a template with a Resources folder still gets Assets.xcassets unzipped into it~~ (dropped: verified by hand on the real templates)
+- [x] the project name replaces the template name in a .xcscheme file, which has no copyright line
+- [x] the project name replaces the template name in a .storyboard file, which has no copyright line
+- [x] a project.xcproj, with or without a copyright line, gets the company as `"organization"`, the project name as every `"INFOPLIST_KEY_CFBundleDisplayName"` (added next to `"GENERATE_INFOPLIST_FILE": "YES"` when missing), and the bundle identifier as every `"PRODUCT_BUNDLE_IDENTIFIER"`
+- [x] every script header in a project.xcproj gets a new Created time, an empty Modified, and the current year and company in its copyright line
+- [x] with --inFileLicense, each copyright line in a project.xcproj script array becomes one JSON string per license line, and the file stays valid JSON apart from trailing commas
+
+## templates/Xcode/_Files/BuildEnv: read settings from Xcode 27 projects
+
+- [x] ci.sh takes the supported platforms and macOS deployment target from `xcodebuild -showBuildSettings -json`, not from project.pbxproj
+- [x] ci.sh exits non-zero when the iOS tests fail and the macOS tests pass, and still runs the macOS tests
+- [x] ci.sh prints an error and exits non-zero when xcodebuild can't read the build settings
+- [x] ci.sh runs the macOS tests when the runner's macOS equals the deployment target
+- [x] ci.sh prints an error and exits non-zero when no platform was tested, as for a macOS-only project on an older macOS
+- [x] export-github-secrets.sh takes the bundle ID and team ID from project.xcproj
+
+## scripts/reset-dates.py: Xcode 27 project files
+
+- [x] every script header in a project.xcproj gets a new Created time, an empty Modified and the new copyright line, with the quotes and commas around them intact
+- [x] a project.xcproj gets the company as `"organization"` when its organization is a known one, even with no copyright line in the file or with someone else's copyright line first

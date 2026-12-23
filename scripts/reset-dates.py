@@ -9,7 +9,7 @@
 #
 #  Author   :  Gary Ash <gary.ash@icloud.com>
 #  Created  :   1-Sep-2026  4:42pm
-#  Modified :
+#  Modified :  22-Dec-2026  9:31pm
 #
 #  Copyright © 2026 By Gary Ash All rights reserved.
 # ****************************************************************************************
@@ -35,6 +35,10 @@ FIND_FILES_TO_PROCESS = re.compile(r"Copyright\s*(?:.*)\s*(?:\d{4}\s*-\s*\d{4}|\
 CREATED_LINE = re.compile(r"Created  :[\/\t 0-9A-Za-z\-:]*[^\n|\\n]|Created  :*[^\n|\\n]")
 MODIFIED_LINE = re.compile(r"Modified :[\/\t 0-9A-Za-z\-:]*[^\n|\\n]|Modified :*[^\n|\\n]")
 ORGANIZATION_NAME = re.compile(r"ORGANIZATIONNAME\s*=\s*.*;")
+PROJECT_ORGANIZATION = re.compile(r'"organization": "([^"\\\n]*)"')
+PROJECT_CREATED = re.compile(r'Created  :[^"\\\n]*')
+PROJECT_MODIFIED = re.compile(r'Modified :[^"\\\n]*')
+PROJECT_COPYRIGHT = re.compile(r'Copyright[^"\\\n]*?\d{4} By ([^"\\\n]*?) All rights reserved\.')
 
 IGNORE_EXTENSIONS = (".png", ".ttf", "jpg", ".jpeg", ".bmp", ".psd", ".mov", ".mp3", ".ogg", ".mp4", ".caf", ".xcuserstate")
 
@@ -53,6 +57,10 @@ copyright_notice = ""
 
 def is_valid_organization(org):
     return org.lower() in [company.lower() for company in companies]
+
+
+def replace_valid_organization(pattern, replacement, source):
+    return pattern.sub(lambda match: replacement if is_valid_organization(match[1]) else match[0], source)
 
 
 def should_ignore_file(filename):
@@ -159,8 +167,14 @@ def search_replace(path):
             set_file_dates(path)
             return
 
-        match = FIND_FILES_TO_PROCESS.search(source)
-        if match and is_valid_organization(match.group(1)):
+        if extension == ".xcproj":
+            # any organization or copyright line counts, not only the first copyright line
+            holders = PROJECT_ORGANIZATION.findall(source) + PROJECT_COPYRIGHT.findall(source)
+        else:
+            match = FIND_FILES_TO_PROCESS.search(source)
+            holders = [match.group(1)] if match else []
+
+        if any(is_valid_organization(holder) for holder in holders):
             if extension == ".pbxproj":
                 source = ORGANIZATION_NAME.sub(f'ORGANIZATIONNAME = "{company_name}";', source, count=1)
                 source = stamp_header(source)
@@ -174,6 +188,11 @@ def search_replace(path):
                     count += 1
                     if count > 10:
                         break
+            elif extension == ".xcproj":
+                source = replace_valid_organization(PROJECT_ORGANIZATION, f'"organization": "{company_name}"', source)
+                source = PROJECT_CREATED.sub(f"Created  :  {timestamp}", source)
+                source = PROJECT_MODIFIED.sub("Modified :", source)
+                source = replace_valid_organization(PROJECT_COPYRIGHT, copyright_notice, source)
             else:
                 source = stamp_header(source, count=1)
                 source = FIND_FILES_TO_PROCESS.sub(lambda _: copyright_notice, source, count=1)

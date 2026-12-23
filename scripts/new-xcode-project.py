@@ -7,11 +7,12 @@
 #
 #  Author   :  Gary Ash <gary.ash@icloud.com>
 #  Created  :   1-Sep-2026  4:42pm
-#  Modified :
+#  Modified :  22-Dec-2026  9:03pm
 #
 #  Copyright © 2026 By Gary Ash All rights reserved.
 # ****************************************************************************************
 import datetime
+import json
 import os
 import re
 import shutil
@@ -37,17 +38,16 @@ FIND_FILES_TO_PROCESS = re.compile(r"Copyright\s*(?:.*)\s*(?:\d{4}\s*-\s*\d{4}|\
 # group 1 contains the comment leader of the line containing the copyright
 NON_PROJECT_FILE_COPYRIGHT = re.compile(r"(.*)Copyright\s*(?:.*)\s*(\d{4}\s*-\s*\d{4}|\d{4})\s*By\s*(.*) All rights reserved\.")
 
-# this matches the copyright declaration found in Xcode project files
-PROJECT_FILE_COPYRIGHT = re.compile(
-    r"(?:\\n)(.{0,3}\s*)Copyright\s*(?:.*)\s*(?:\d{4}\s*-\s*\d{4}|\d{4})"
-    r"\s*By\s*CompanyName All rights reserved\."
-)
+JSON_STRING_CHARACTER = r'(?:[^"\\\n]|\\.)'
 
-ORGANIZATION_NAME = re.compile(r"ORGANIZATIONNAME\s*=\s*.*;")
-DISPLAY_NAME = re.compile(r"INFOPLIST_KEY_CFBundleDisplayName\s*=\s*.*;")
-GENERATE_INFOPLIST = re.compile(r"GENERATE_INFOPLIST_FILE = YES;")
-BUNDLE_IDENTIFIER = re.compile(r"PRODUCT_BUNDLE_IDENTIFIER \s*=\s*.*;")
-COMPANY_NAME_CREDIT = re.compile(r"By\s+CompanyName\s+All rights reserved\.")
+# this matches the JSON string holding a script's copyright line in Xcode project files
+# group 1 contains the indentation, group 2 the comment leader
+PROJECT_FILE_COPYRIGHT = re.compile(rf'^( *)"({JSON_STRING_CHARACTER}*?)Copyright{JSON_STRING_CHARACTER}*? All rights reserved\.{JSON_STRING_CHARACTER}*"', re.MULTILINE)
+
+ORGANIZATION_NAME = re.compile(r'"organization": "[^"]*"')
+DISPLAY_NAME = re.compile(r'"INFOPLIST_KEY_CFBundleDisplayName": "[^"]*"')
+GENERATE_INFOPLIST = re.compile(r'( *)"GENERATE_INFOPLIST_FILE": "YES",')
+BUNDLE_IDENTIFIER = re.compile(r'"PRODUCT_BUNDLE_IDENTIFIER": "[^"]*"')
 
 PROJECT_CREATED = re.compile(r'Created  :[^"\\\n]*')
 PROJECT_MODIFIED = re.compile(r'Modified :[^"\\\n]*')
@@ -378,12 +378,8 @@ def create_project_file_structure():
         for name in directories:
             if name == "Resources":
                 resources_dir = f"{parent}/{name}"
-    if resources_dir is None:
-        # the original reaches this one through die rather than exit, so 255 it is
-        sys.stderr.write("*** Error: Resources directory not found\n")
-        sys.exit(255)
-
-    unzip_files(f"{TEMPLATE_LOCATION}/_Files/Assets.xcassets.zip", resources_dir)
+    if resources_dir is not None:
+        unzip_files(f"{TEMPLATE_LOCATION}/_Files/Assets.xcassets.zip", resources_dir)
 
     tree_copy_or_die(f"{TEMPLATE_LOCATION}/_Files/BuildEnv", f"{project_root}/BuildEnv")
 
@@ -406,6 +402,7 @@ def create_project_file_structure():
             macros_file = f"{TEMPLATE_LOCATION}/_Files/IDETemplateMacros-Closed.plist"
 
     xcuserdata = f"{project_root}/{project_name}.xcodeproj/xcuserdata"
+    os.makedirs(xcuserdata, exist_ok=True)
     copy_or_die(macros_file, f"{xcuserdata}/IDETemplateMacros.plist")
     copy_or_die(f"{TEMPLATE_LOCATION}/_Files/.xcodesamplecode.plist", f"{xcuserdata}/")
 
@@ -427,40 +424,27 @@ def stamp_project_file(source):
     company_name = options["companyName"]
     project_name = options["projectName"]
 
-    source = ORGANIZATION_NAME.sub(lambda _: f'ORGANIZATIONNAME = "{company_name}";', source, count=1)
+    source = ORGANIZATION_NAME.sub(lambda _: f'"organization": "{company_name}"', source, count=1)
 
-    if DISPLAY_NAME.search(source):
-        source = DISPLAY_NAME.sub(lambda _: f'INFOPLIST_KEY_CFBundleDisplayName = "{project_name}";', source)
-    elif GENERATE_INFOPLIST.search(source):
-        source = GENERATE_INFOPLIST.sub(lambda _: f'GENERATE_INFOPLIST_FILE = YES;\n\t\t\tINFOPLIST_KEY_CFBundleDisplayName = "{project_name}";', source)
+    display_name = f'"INFOPLIST_KEY_CFBundleDisplayName": "{project_name}"'
+    source, count = DISPLAY_NAME.subn(lambda _: display_name, source)
+    if count == 0:
+        source = GENERATE_INFOPLIST.sub(lambda match: f"{match[0]}\n{match[1]}{display_name},", source)
 
-    source = BUNDLE_IDENTIFIER.sub(lambda _: f"PRODUCT_BUNDLE_IDENTIFIER  = {options['bundleIdentifier']};", source)
+    source = BUNDLE_IDENTIFIER.sub(lambda _: f'"PRODUCT_BUNDLE_IDENTIFIER": "{options["bundleIdentifier"]}"', source)
     source = PROJECT_CREATED.sub(lambda _: f"Created  :  {timestamp}", source)
     source = PROJECT_MODIFIED.sub(lambda _: "Modified :", source)
 
-    count = 0
-    while True:
-        match = PROJECT_FILE_COPYRIGHT.search(source)
-        if not match:
-            break
+    if options["inFileLicense"]:
 
-        comment_leader = match.group(1)
-        if options["inFileLicense"]:
-            wrapped = wrap_text(license_text, 90, comment_leader)
-            wrapped = wrapped.replace("\\", "\\\\")
-            wrapped = wrapped.replace("'", "\\'")
-            wrapped = wrapped.replace('"', '\\"')
-            wrapped = wrapped.replace("\n", "\\n")
-            wrapped = "\\n" + wrapped
-            source = PROJECT_FILE_COPYRIGHT.sub(lambda _: wrapped, source, count=1)
-        else:
-            source = FIND_FILES_TO_PROCESS.sub(lambda _: copyright_notice, source, count=1)
+        def license_elements(match):
+            indent = match[1]
+            wrapped = wrap_text(license_text, 90, json.loads(f'"{match[2]}"'))
+            return ",\n".join(indent + json.dumps(line, ensure_ascii=False) for line in wrapped.split("\n"))
 
-        count += 1
-        if count > 10:
-            break
+        source = PROJECT_FILE_COPYRIGHT.sub(license_elements, source)
 
-    return COMPANY_NAME_CREDIT.sub(lambda _: f"By {company_name} All rights reserved.", source)
+    return FIND_FILES_TO_PROCESS.sub(lambda _: copyright_notice, source)
 
 
 def stamp_source_file(source):
@@ -502,11 +486,11 @@ def search_replace(path):
             return
 
         match = FIND_FILES_TO_PROCESS.search(source)
-        if match and is_valid_organization(match.group(1)):
+        if extension in (".xcscheme", ".xcproj", ".storyboard") or (match and is_valid_organization(match.group(1))):
             source = re.sub(options["projectTemplate"], lambda _: options["projectName"], source)
             source = source.replace("__PROJECT_NAME__", options["projectName"])
 
-            if extension == ".pbxproj":
+            if extension == ".xcproj":
                 source = stamp_project_file(source)
             else:
                 source = stamp_source_file(source)

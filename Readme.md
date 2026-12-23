@@ -586,6 +586,7 @@ exercises it against scratch directories standing in for Xcode and
 | File | Covers |
 |------|--------|
 | `test_fix_xcode_templates.py` | Copying fixed file and project templates, renamed identifiers, and badged template icons |
+| `test_new_xcode_project.py` | Generating a project without an asset catalog, and filling in the project and scheme files |
 
 **Usage:**
 ```bash
@@ -600,6 +601,8 @@ end to end against a local bare repository standing in for GitHub.
 | `git-branches.bats` | Refusing a repository with no commits |
 | `rebuild-python.bats` | Saving the package list, rebuilding the virtual environment, stopping when the list cannot be read, and rerunning after a failed rebuild |
 | `rebuild-ruby.bats` | Saving the gem list, choosing the latest stable release, rebuilding Ruby, stopping before anything is uninstalled, and rerunning after a failed rebuild |
+| `template-ci.bats` | Testing a generated project on every platform it supports |
+| `template-export-github-secrets.bats` | Reading the bundle and team IDs of a generated project |
 | `update-ai-tools.bats` | Publishing the configuration and skills, the commit message editor, and `--package` |
 
 **Usage:**
@@ -625,6 +628,8 @@ Tab completion definitions located in `zsh-completions/` that can be added to a 
 
 Reusable Xcode project templates located in `templates/Xcode/`, used by `new-xcode-project.py` to generate new projects.
 
+The templates use Xcode's JSON project format (`project.xcproj`), so generated projects open only in Xcode 27 or later. They build in Swift 6 mode and target iOS, macOS, tvOS and visionOS 26.0.
+
 ### Project Templates
 
 | Template | Description |
@@ -632,7 +637,7 @@ Reusable Xcode project templates located in `templates/Xcode/`, used by `new-xco
 | `2DGame` | Multiplatform SpriteKit-based game (iOS, macOS, tvOS) |
 | `AppKitProject` | AppKit-based macOS application with unit and UI tests |
 | `CppCLITool` | C++ command-line tool with Objective-C++ unit tests |
-| `MultiPlatform` | SwiftUI multiplatform app (iOS + macOS) with unit and UI tests |
+| `MultiPlatform` | SwiftUI multiplatform app (iOS, macOS, tvOS, visionOS) with unit and UI tests |
 | `SwiftCLITool` | Swift command-line tool with a separate core library and unit tests |
 | `UIKitProject` | UIKit-based iOS application with unit and UI tests |
 

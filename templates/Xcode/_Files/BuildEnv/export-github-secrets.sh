@@ -10,7 +10,7 @@ set -euo pipefail
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  22-Dec-2026  8:31pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -71,13 +71,13 @@ resolve_project_settings() {
 		exit 1
 	fi
 
-	PBXPROJ="${PROJECT_FILE}/project.pbxproj"
+	XCPROJ="${PROJECT_FILE}/project.xcproj"
 
-	BUNDLE_ID=$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER' "$PBXPROJ" |
-		sed 's/.*= *"\{0,1\}\([^";]*\)"\{0,1\} *;.*/\1/')
+	BUNDLE_ID=$(grep -m1 '"PRODUCT_BUNDLE_IDENTIFIER"' "$XCPROJ" |
+		sed 's/.*: *"\([^"]*\)".*/\1/')
 
-	TEAM_ID=$(grep -m1 'DEVELOPMENT_TEAM' "$PBXPROJ" |
-		sed 's/.*= *"\{0,1\}\([^";]*\)"\{0,1\} *;.*/\1/')
+	TEAM_ID=$(grep -m1 '"DEVELOPMENT_TEAM"' "$XCPROJ" |
+		sed 's/.*: *"\([^"]*\)".*/\1/')
 
 	if [[ -z $BUNDLE_ID ]]; then
 		echo "ERROR: Could not extract PRODUCT_BUNDLE_IDENTIFIER from project" >&2

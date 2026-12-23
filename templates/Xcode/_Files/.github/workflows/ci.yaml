@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  22-Dec-2026  8:16pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************
@@ -23,7 +23,7 @@ on:
 jobs:
   build:
     name: Build and Test default scheme
-    runs-on: macos-latest
+    runs-on: xcode-27
 
     steps:
       - name: Checkout

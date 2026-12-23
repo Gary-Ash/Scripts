@@ -5,44 +5,30 @@
  *
  * Author   :  Gary Ash <gary.ash@icloud.com>
  * Created  :   1-Sep-2026  4:42pm
- * Modified :
+ * Modified :  22-Dec-2026  8:16pm
  *
  * Copyright © 2026 By Gary Ash All rights reserved.
  ****************************************************************************************/
 
-import XCTest
+import Testing
+import XCUIAutomation
 
-final class UIKitProjectUITests: XCTestCase {
-
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    @MainActor
-    func testExample() throws {
+@MainActor
+struct UIKitProjectUITests {
+    init() {
         // UI tests must launch the application that they test.
-        let app = XCUIApplication()
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
     }
 
-    @MainActor
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
-        }
+    let app = XCUIApplication()
+
+    @Test func example() {
+        // Use APIs like `#expect(...)` to check expected conditions.
+
+        // XCUIAutomation Documentation
+        // https://developer.apple.com/documentation/xcuiautomation
+
+        // Swift Testing Documentation
+        // https://developer.apple.com/documentation/testing
     }
 }

@@ -5,7 +5,7 @@
  *
  * Author   :  Gary Ash <gary.ash@icloud.com>
  * Created  :   1-Sep-2026  4:42pm
- * Modified :
+ * Modified :  22-Dec-2026  8:16pm
  *
  * Copyright © 2026 By Gary Ash All rights reserved.
  ****************************************************************************************/
@@ -13,7 +13,6 @@
 import XCTest
 
 final class MultiPlatformUITestsLaunchTests: XCTestCase {
-
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true
     }
@@ -23,7 +22,7 @@ final class MultiPlatformUITestsLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testLaunch() throws {
+    func testLaunch() {
         let app = XCUIApplication()
         app.launch()
 
@@ -34,5 +33,15 @@ final class MultiPlatformUITestsLaunchTests: XCTestCase {
         attachment.name = "Launch Screen"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+final class MultiPlatformUITestsLaunchPerformanceTests: XCTestCase {
+    @MainActor
+    func testLaunchPerformance() {
+        // This measures how long it takes to launch your application.
+        measure(metrics: [XCTApplicationLaunchMetric()]) {
+            XCUIApplication().launch()
+        }
     }
 }

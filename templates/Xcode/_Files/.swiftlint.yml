@@ -1,9 +1,6 @@
 excluded:
   - Pods
   - Carthage
-included:
-  - Source
-  - Tests
 analyzer_rules:
   - unused_declaration
   - unused_import

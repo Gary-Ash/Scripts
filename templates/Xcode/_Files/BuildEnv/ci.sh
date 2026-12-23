@@ -6,28 +6,16 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  22-Dec-2026  9:37pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
 
-set -o pipefail
-
 #*****************************************************************************************
-# routine to extract a few project settings from the (main) project file
+# routine to get the value of one of the project's build settings
 #*****************************************************************************************
-getMainProjectSettings() {
-	projectF=$(find . -name "$Scheme.xcodeproj")
-	if [[ -n $projectF ]]; then
-		projectF="$projectF/project.pbxproj"
-		result=$(grep -m1 -i -e "SUPPORTED_PLATFORMS =" "$projectF")
-		result=$(echo "$result" | grep -po '".*"')
-		result=$(echo "$result" | sed 's/^\"\(.*\)\"$/\1/')
-		echo "$result"
-	else
-		echo "Unable to get project settings"
-		exit 1
-	fi
+getBuildSetting() {
+	jq -r --arg name "$1" '.[0].buildSettings[$name]' <<<"${BuildSettings}"
 }
 
 #*****************************************************************************************
@@ -35,20 +23,13 @@ getMainProjectSettings() {
 # Github action runner
 #*****************************************************************************************
 getMacVersion() {
-	projectF=$(find . -name "$Scheme.xcodeproj")
-	if [[ -n $projectF ]]; then
-		projectF="$projectF/project.pbxproj"
-		machineVersion="$(sw_vers -productVersion)"
-		buildTarget=$(grep -m1 -i -e "MACOSX_DEPLOYMENT_TARGET =" "$projectF")
-		buildTarget="${buildTarget#*=}"
-		buildTarget="${buildTarget%;*}"
-		buildTarget="${buildTarget#"${buildTarget%%[![:space:]]*}"}"
+	machineVersion="$(sw_vers -productVersion)"
+	buildTarget=$(getBuildSetting MACOSX_DEPLOYMENT_TARGET)
 
-		if [[ $buildTarget < $machineVersion ]]; then
-			echo "good"
-		else
-			echo "no good"
-		fi
+	if [[ "$(printf '%s\n' "$buildTarget" "$machineVersion" | sort -V | head -1)" == "$buildTarget" ]]; then
+		echo "good"
+	else
+		echo "no good"
 	fi
 }
 
@@ -62,7 +43,6 @@ fi
 
 Scheme="$(xcodebuild -list -json | jq -r '.project.schemes[0]')" 2>/dev/null
 Simulator=$(xcrun xctrace list devices 2>&1 | grep -oE 'iPhone.*?[^\(]+' | head -1 | awk '{$1=$1;print}' | sed -e "s/ Simulator$//" 2>/dev/null)
-Platforms=$(getMainProjectSettings)
 
 if [[ $ProjectFile =~ .*\.xcworkspace$ ]]; then
 	ProjectFlag="-workspace"
@@ -70,17 +50,36 @@ else
 	ProjectFlag="-project"
 fi
 
+BuildSettings=$(xcodebuild -showBuildSettings -json "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}")
+Platforms=$(getBuildSetting SUPPORTED_PLATFORMS)
+if [[ -z $Platforms || $Platforms == "null" ]]; then
+	echo "Unable to get the project settings" >&2
+	exit 1
+fi
+
+Failed=0
+Tested=0
+
 if [[ $Platforms =~ iphonesimulator ]]; then
 	destination="platform=iOS Simulator,name=${Simulator}"
-	xcodebuild build-for-testing -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" | xcpretty -c
-	xcodebuild test-without-building -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" | xcpretty -c
+	Tested=1
+	xcodebuild build-for-testing -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" || Failed=1
+	xcodebuild test-without-building -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" || Failed=1
 fi
 
 if [[ $Platforms =~ macosx ]]; then
 	good=$(getMacVersion)
 	if [[ $good == "good" ]]; then
 		destination="platform=macOS"
-		xcodebuild build-for-testing -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" | xcpretty -c
-		xcodebuild test-without-building -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" | xcpretty -c
+		Tested=1
+		xcodebuild build-for-testing -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" || Failed=1
+		xcodebuild test-without-building -quiet "${ProjectFlag}" "${ProjectFile}" -scheme "${Scheme}" -destination "${destination}" || Failed=1
 	fi
 fi
+
+if [[ $Tested == 0 ]]; then
+	echo "No tests were run: this macOS can't test any platform the project supports" >&2
+	exit 1
+fi
+
+exit "${Failed}"

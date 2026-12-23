@@ -228,9 +228,15 @@
 - ~~a template with a Resources folder still gets Assets.xcassets unzipped into it~~ (dropped: verified by hand on the real templates)
 - [x] the project name replaces the template name in a .xcscheme file, which has no copyright line
 - [x] the project name replaces the template name in a .storyboard file, which has no copyright line
-- [x] a project.xcproj, with or without a copyright line, gets the company as `"organization"`, the project name as every `"INFOPLIST_KEY_CFBundleDisplayName"` (added next to `"GENERATE_INFOPLIST_FILE": "YES"` when missing), and the bundle identifier as every `"PRODUCT_BUNDLE_IDENTIFIER"`
+- [x] a project.xcproj, with or without a copyright line, gets the company as `"organization"`, the project name as every `"INFOPLIST_KEY_CFBundleDisplayName"` (added next to `"GENERATE_INFOPLIST_FILE": "YES"` when missing), and the bundle identifier as the `"PRODUCT_BUNDLE_IDENTIFIER"` of the app
 - [x] every script header in a project.xcproj gets a new Created time, an empty Modified, and the current year and company in its copyright line
 - [x] with --inFileLicense, each copyright line in a project.xcproj script array becomes one JSON string per license line, and the file stays valid JSON apart from trailing commas
+- [x] test targets in a project.xcproj get the bundle identifier followed by their own `Tests` or `UITests` suffix, even when the project's name itself ends in Tests; the app target gets it unchanged
+- [x] a bundle identifier of three or more parts, with uppercase letters, digits and hyphens, such as `com.acme-tools.MyApp2`, is accepted on the command line
+- [x] a bundle identifier of two parts, such as `com.acme`, is reported as an `Invalid bundle identifier` and the script exits non-zero
+- [x] a company name with non-English letters, such as `株式会社 Müller`, is written in Latin letters in the generated bundle identifier (`com.zhushihuishemuller.Demo`)
+- [x] a bundle identifier given with non-English letters, such as `com.株式会社-müller.МоёApp`, is converted to Latin letters (`com.zhushihuishe-muller.MoeApp`)
+- [x] a company name with nothing to make an identifier from, such as `★★`, is reported with a request to give the bundle identifier, and the script exits non-zero
 
 ## templates/Xcode/_Files/BuildEnv: read settings from Xcode 27 projects
 

@@ -5,7 +5,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  22-Dec-2026  8:02pm
-# Modified :  22-Dec-2026  9:03pm
+# Modified :  23-Dec-2026  2:38pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 # *****************************************************************************************
@@ -171,6 +171,64 @@ def test_xcproj_without_copyright_line_gets_company_name_and_bundle_identifier(m
     )
 
 
+def test_xcproj_test_targets_get_bundle_identifier_with_their_own_suffix(monkeypatch, tmp_path):
+    project = tmp_path / "project.xcproj"
+    project.write_text(
+        "{\n"
+        '  "targets": [\n'
+        "    {\n"
+        '      "name": "CLITool",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.geedbla.CLITool",\n'
+        "      },\n"
+        "    },\n"
+        "    {\n"
+        '      "name": "CLIToolTests",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.geedbla.CLIToolTests",\n'
+        "      },\n"
+        "    },\n"
+        "    {\n"
+        '      "name": "CLIToolUITests",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.CompanyName.CLIToolUITests",\n'
+        "      },\n"
+        "    },\n"
+        "  ],\n"
+        "}\n"
+    )
+    set_xcproj_options(monkeypatch)
+    monkeypatch.setitem(new_xcode_project.options, "projectName", "LoadTests")
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "com.acmetools.LoadTests")
+
+    new_xcode_project.search_replace(str(project))
+
+    assert project.read_text() == (
+        "{\n"
+        '  "targets": [\n'
+        "    {\n"
+        '      "name": "LoadTests",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.acmetools.LoadTests",\n'
+        "      },\n"
+        "    },\n"
+        "    {\n"
+        '      "name": "LoadTestsTests",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.acmetools.LoadTestsTests",\n'
+        "      },\n"
+        "    },\n"
+        "    {\n"
+        '      "name": "LoadTestsUITests",\n'
+        '      "build-settings": {\n'
+        '        "PRODUCT_BUNDLE_IDENTIFIER": "com.acmetools.LoadTestsUITests",\n'
+        "      },\n"
+        "    },\n"
+        "  ],\n"
+        "}\n"
+    )
+
+
 def test_every_script_header_in_xcproj_gets_new_dates_and_copyright(monkeypatch, tmp_path):
     project = tmp_path / "project.xcproj"
     project.write_text(
@@ -268,3 +326,51 @@ def test_in_file_license_in_xcproj_script_is_one_json_string_per_line(monkeypatc
         "          ],\n"
         "}\n"
     )
+
+
+def test_bundle_identifier_with_uppercase_letters_digits_and_hyphens_is_accepted(monkeypatch):
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "com.acme-tools.MyApp2")
+
+    exit_code = exit_code_of(new_xcode_project.validate_bundle_identifier)
+
+    assert exit_code is None
+    assert new_xcode_project.options["bundleIdentifier"] == "com.acme-tools.MyApp2"
+
+
+def test_bundle_identifier_of_two_parts_is_reported_as_invalid(monkeypatch, capsys):
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "com.acme")
+
+    exit_code = exit_code_of(new_xcode_project.validate_bundle_identifier)
+
+    assert "*** Error: Invalid bundle identifier - com.acme" in capsys.readouterr().err
+    assert exit_code == 1
+
+
+def test_company_name_in_non_english_letters_is_written_in_latin_letters_in_bundle_identifier(monkeypatch):
+    monkeypatch.setitem(new_xcode_project.options, "companyName", "株式会社 Müller")
+    monkeypatch.setitem(new_xcode_project.options, "projectName", "Demo")
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "")
+
+    new_xcode_project.validate_bundle_identifier()
+
+    assert new_xcode_project.options["bundleIdentifier"] == "com.zhushihuishemuller.Demo"
+
+
+def test_bundle_identifier_in_non_english_letters_is_converted_to_latin_letters(monkeypatch):
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "com.株式会社-müller.МоёApp")
+
+    exit_code = exit_code_of(new_xcode_project.validate_bundle_identifier)
+
+    assert new_xcode_project.options["bundleIdentifier"] == "com.zhushihuishe-muller.MoeApp"
+    assert exit_code is None
+
+
+def test_company_name_with_nothing_to_make_an_identifier_from_is_reported_with_request_for_bundle_identifier(monkeypatch, capsys):
+    monkeypatch.setitem(new_xcode_project.options, "companyName", "★★")
+    monkeypatch.setitem(new_xcode_project.options, "projectName", "Demo")
+    monkeypatch.setitem(new_xcode_project.options, "bundleIdentifier", "")
+
+    exit_code = exit_code_of(new_xcode_project.validate_bundle_identifier)
+
+    assert "*** Error: Unable to make a bundle identifier from '★★', give one on the command line" in capsys.readouterr().err
+    assert exit_code == 1

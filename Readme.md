@@ -656,7 +656,6 @@ Files in `templates/Xcode/_Files/` are applied to every generated project regard
 | `IDETemplateMacros-Closed.plist` | Header macros variant for closed-source projects |
 | `LICENSE-Open.md` | Open-source license text |
 | `LICENSE-Closed.md` | Closed-source license text |
-| `ci.sh` | Local CI runner script |
 | `organizations.txt` | Known organization names for copyright substitution |
 
 ---

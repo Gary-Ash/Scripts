@@ -7,10 +7,11 @@
 #
 #  Author   :  Gary Ash <gary.ash@icloud.com>
 #  Created  :   1-Sep-2026  4:42pm
-#  Modified :  22-Dec-2026  9:03pm
+#  Modified :  23-Dec-2026  2:41pm
 #
 #  Copyright © 2026 By Gary Ash All rights reserved.
 # ****************************************************************************************
+import ctypes
 import datetime
 import json
 import os
@@ -47,7 +48,6 @@ PROJECT_FILE_COPYRIGHT = re.compile(rf'^( *)"({JSON_STRING_CHARACTER}*?)Copyrigh
 ORGANIZATION_NAME = re.compile(r'"organization": "[^"]*"')
 DISPLAY_NAME = re.compile(r'"INFOPLIST_KEY_CFBundleDisplayName": "[^"]*"')
 GENERATE_INFOPLIST = re.compile(r'( *)"GENERATE_INFOPLIST_FILE": "YES",')
-BUNDLE_IDENTIFIER = re.compile(r'"PRODUCT_BUNDLE_IDENTIFIER": "[^"]*"')
 
 PROJECT_CREATED = re.compile(r'Created  :[^"\\\n]*')
 PROJECT_MODIFIED = re.compile(r'Modified :[^"\\\n]*')
@@ -55,7 +55,7 @@ SOURCE_CREATED = re.compile(r"Created  :[^\\\n]*")
 SOURCE_MODIFIED = re.compile(r"Modified :[^\\\n]*")
 
 VALID_PROJECT_NAME = re.compile(r"^[a-zA-Z][0-9a-zA-Z_-]+$")
-VALID_BUNDLE_IDENTIFIER = re.compile(r"^(net|com|org)\.[a-z0-9]+$")
+VALID_BUNDLE_IDENTIFIER = re.compile(r"^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+){2,}$")
 
 IGNORE_EXTENSIONS = {".png", ".ttf", ".jpg", ".jpeg", ".bmp", ".psd", ".mov", ".mp3", ".ogg", ".mp4", ".caf", ".scpt", ".xcuserstate"}
 
@@ -149,6 +149,43 @@ def die(message):
     sys.exit(1)
 
 
+# bundle identifiers may only hold ASCII letters, digits, hyphens and periods
+def latin_letters(text):
+    core = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    utf8 = 0x08000100
+
+    core.CFStringCreateMutable.restype = ctypes.c_void_p
+    core.CFStringCreateMutable.argtypes = [ctypes.c_void_p, ctypes.c_long]
+    core.CFStringCreateWithCString.restype = ctypes.c_void_p
+    core.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    core.CFStringAppendCString.restype = None
+    core.CFStringAppendCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    core.CFStringTransform.restype = ctypes.c_bool
+    core.CFStringTransform.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool]
+    core.CFStringGetLength.restype = ctypes.c_long
+    core.CFStringGetLength.argtypes = [ctypes.c_void_p]
+    core.CFStringGetCString.restype = ctypes.c_bool
+    core.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    core.CFRelease.restype = None
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+
+    string = core.CFStringCreateMutable(None, 0)
+    core.CFStringAppendCString(string, text.encode("utf-8"), utf8)
+    transform = core.CFStringCreateWithCString(None, b"Any-Latin; Latin-ASCII", utf8)
+
+    succeeded = core.CFStringTransform(string, None, transform, False)
+    size = core.CFStringGetLength(string) * 4 + 1
+    buffer = ctypes.create_string_buffer(size)
+    succeeded = succeeded and core.CFStringGetCString(string, buffer, size, utf8)
+
+    core.CFRelease(transform)
+    core.CFRelease(string)
+
+    if not succeeded:
+        die(f"Unable to write '{text}' in Latin letters")
+    return re.sub(r"[^A-Za-z0-9]", "", buffer.value.decode("utf-8"))
+
+
 # ----------------------------------------------------------------------------------------
 # startup subroutines
 # ----------------------------------------------------------------------------------------
@@ -187,7 +224,7 @@ def help_text():
     script_name = Path(sys.argv[0]).name
 
     sys.stderr.write(f"{script_name} <template name> <project name> <location of project> [company] [bundle ID]\n\n")
-    sys.stderr.write("-cs,\t---closed        \tCreated a project with a closed source license\n")
+    sys.stderr.write("-cs,\t--closed        \tCreated a project with a closed source license\n")
     sys.stderr.write("-lif,\t--inFileLicense \tAdd the source license to the files\n")
     sys.stderr.write("-ng,\t--no-github      \tDo Not create a GitHub repository\n")
     sys.stderr.write("-nx,\t--no-xcode       \tDo Not start Xcode after the project is generated\n")
@@ -195,7 +232,9 @@ def help_text():
 
 
 def create_bundle_identifier():
-    company = re.sub(r"[^A-Za-z0-9]", "", options["companyName"].lower())
+    company = latin_letters(options["companyName"]).lower()
+    if not company:
+        die(f"Unable to make a bundle identifier from '{options['companyName']}', give one on the command line")
     project = re.sub(r"[^A-Za-z0-9]", "", options["projectName"])
     options["bundleIdentifier"] = f"com.{company}.{project}"
 
@@ -205,9 +244,13 @@ def validate_bundle_identifier():
         create_bundle_identifier()
         return
 
-    if not VALID_BUNDLE_IDENTIFIER.match(options["bundleIdentifier"]):
-        sys.stderr.write(f"*** Error: Invalid bundle identifer - {options['bundleIdentifier']}\n")
+    identifier = re.sub(r"[^\x00-\x7F]+", lambda run: latin_letters(run.group()), options["bundleIdentifier"])
+
+    if not VALID_BUNDLE_IDENTIFIER.match(identifier):
+        sys.stderr.write(f"*** Error: Invalid bundle identifier - {options['bundleIdentifier']}\n")
         help_text()
+
+    options["bundleIdentifier"] = identifier
 
 
 def parse_command_line(argv):
@@ -431,7 +474,8 @@ def stamp_project_file(source):
     if count == 0:
         source = GENERATE_INFOPLIST.sub(lambda match: f"{match[0]}\n{match[1]}{display_name},", source)
 
-    source = BUNDLE_IDENTIFIER.sub(lambda _: f'"PRODUCT_BUNDLE_IDENTIFIER": "{options["bundleIdentifier"]}"', source)
+    bundle_identifier_pattern = rf'"PRODUCT_BUNDLE_IDENTIFIER": "[^"]*?(?:{re.escape(project_name)}((?:UI)?Tests))?"'
+    source = re.sub(bundle_identifier_pattern, lambda match: f'"PRODUCT_BUNDLE_IDENTIFIER": "{options["bundleIdentifier"]}{match[1] or ""}"', source)
     source = PROJECT_CREATED.sub(lambda _: f"Created  :  {timestamp}", source)
     source = PROJECT_MODIFIED.sub(lambda _: "Modified :", source)
 

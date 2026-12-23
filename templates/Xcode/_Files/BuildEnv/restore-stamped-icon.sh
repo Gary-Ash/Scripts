@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  22-Dec-2026 10:46pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -16,12 +16,12 @@ if [[ ${CONFIGURATION} == "TestFlight" ]]; then
 
 	if [[ -d "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset" ]]; then
 		rm -rf "${appIconDir}"
-		cp -rf "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset" "${appIconDir}"
+		cp -rf "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset" "${appIconDir}" && rm -rf "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset"
 	fi
 
 	if [[ -d "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets" ]]; then
 		rm -rf "${tvOSappIconDir}"
-		cp -rf "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets" "${tvOSappIconDir}"
+		cp -rf "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets" "${tvOSappIconDir}" && rm -rf "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets"
 	fi
 
 fi

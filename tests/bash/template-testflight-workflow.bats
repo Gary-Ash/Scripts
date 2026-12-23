@@ -2,16 +2,16 @@
 #*****************************************************************************************
 # template-testflight-workflow.bats
 #
-# Tests for the TestFlight workflow in the Xcode templates
+# Tests for the TestFlight and App Store workflows in the Xcode templates
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  22-Dec-2026 10:33pm
-# Modified :  22-Dec-2026 10:36pm
+# Modified :  22-Dec-2026 11:07pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
 
-WORKFLOW="$BATS_TEST_DIRNAME/../../templates/Xcode/_Files/.github/workflows/testflight.yaml"
+WORKFLOWS="$BATS_TEST_DIRNAME/../../templates/Xcode/_Files/.github/workflows"
 
 setup() {
 	export HOME="$BATS_TEST_TMPDIR/home"
@@ -55,23 +55,30 @@ esac
 STUB
 	chmod +x "$BIN/xcodebuild"
 
-	# the step's shell code and the job's environment, filled in as the project generator
-	# and GitHub do
+	# a stand-in for xcrun that finds no devices
+	printf '#!/usr/bin/env bash\n' >"$BIN/xcrun"
+	chmod +x "$BIN/xcrun"
+
+	mkdir -p "$BATS_TEST_TMPDIR/project/Demo.xcodeproj"
+	cd "$BATS_TEST_TMPDIR/project"
+}
+
+load_build_archive() {
+	# the shell code of a workflow job's "Build archive" step and the job's environment,
+	# filled in as the project generator and GitHub do
+	local workflow="$1" job="$2"
 	STEP="$BATS_TEST_TMPDIR/build-archive.sh"
 	JOB_ENV="$BATS_TEST_TMPDIR/job-env.sh"
-	/usr/bin/ruby -ryaml -rshellwords - "$WORKFLOW" "$STEP" "$JOB_ENV" <<'RUBY'
-workflow, step_file, env_file = ARGV
+	/usr/bin/ruby -ryaml -rshellwords - "$WORKFLOWS/$workflow" "$job" "$STEP" "$JOB_ENV" <<'RUBY'
+workflow, job_id, step_file, env_file = ARGV
 fill_in = ->(text) { text.to_s.gsub("__PROJECT_NAME__", "Demo").gsub(/\$\{\{.*?\}\}/, "dummy") }
-job = YAML.load_file(workflow)["jobs"]["testflight"]
+job = YAML.load_file(workflow)["jobs"][job_id]
 step = job["steps"].find { |candidate| candidate["name"] == "Build archive" }
 File.write(step_file, fill_in.(step["run"]))
 File.write(env_file, job["env"].map { |name, value| "export #{name}=#{fill_in.(value).shellescape}\n" }.join)
 RUBY
 	# shellcheck source=/dev/null
 	source "$JOB_ENV"
-
-	mkdir -p "$BATS_TEST_TMPDIR/project/Demo.xcodeproj"
-	cd "$BATS_TEST_TMPDIR/project"
 }
 
 run_build_archive() {
@@ -84,6 +91,7 @@ archive_argument() {
 }
 
 @test "a project that doesn't support iOS is archived for macOS" {
+	load_build_archive testflight.yaml testflight
 	export PROJECT_PLATFORMS="macosx"
 
 	run_build_archive
@@ -98,6 +106,35 @@ EXPECTED
 }
 
 @test "a project without a scheme of its own name is archived with its first scheme" {
+	load_build_archive testflight.yaml testflight
+	export PROJECT_SCHEMES='"Demo iOS","Demo macOS","Demo tvOS"'
+
+	run_build_archive
+
+	echo "$output"
+	diff - <(archive_argument -scheme; archive_argument -destination) <<'EXPECTED'
+Demo iOS
+generic/platform=iOS
+EXPECTED
+	[ "$status" -eq 0 ]
+}
+
+@test "a project that doesn't support iOS is archived for macOS for the App Store" {
+	load_build_archive app-store-release.yaml release
+	export PROJECT_PLATFORMS="macosx"
+
+	run_build_archive
+
+	echo "$output"
+	diff - <(archive_argument -destination; archive_argument -scheme) <<'EXPECTED'
+generic/platform=macOS
+Demo
+EXPECTED
+	[ "$status" -eq 0 ]
+}
+
+@test "a project without a scheme of its own name is archived with its first scheme for the App Store" {
+	load_build_archive app-store-release.yaml release
 	export PROJECT_SCHEMES='"Demo iOS","Demo macOS","Demo tvOS"'
 
 	run_build_archive

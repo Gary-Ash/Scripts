@@ -252,3 +252,14 @@
 - [x] ci.sh tests on a simulator when a physical iPhone is listed before the simulators
 - [x] testflight.yaml archives for macOS when the project doesn't support iOS
 - [x] testflight.yaml archives the project's first scheme when no scheme has the project's name
+
+## Xcode templates: beta icon backups and App Store workflow
+
+- [x] restore-stamped-icon.sh deletes the icon backups once the icons are back in the project
+- [x] stamp-beta-version.sh exits 0 without waiting for input when the project has no tvOS icons
+- [x] stamp-beta-version.sh puts the original icons back first when an interrupted build left its backups
+- [x] app-store-release.yaml archives for macOS when the project doesn't support iOS
+- [x] app-store-release.yaml archives the project's first scheme when no scheme has the project's name
+- [x] stamp-beta-version.sh stamps the app icons, run by /bin/sh as Xcode does
+- [x] stamp-beta-version.sh stamps the front layers and top shelf images of the tvOS icons, run by /bin/sh as Xcode does
+- [x] the Xcode templates stamp the icons before Xcode compiles them into the app

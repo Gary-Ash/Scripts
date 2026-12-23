@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :
+# Modified :  22-Dec-2026 11:20pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -17,6 +17,7 @@ if [[ ${CONFIGURATION} != "TestFlight" ]]; then
 fi
 
 buildInformation="text 0,0 \'v${MARKETING_VERSION} Build ${CURRENT_PROJECT_VERSION}\'"
+stampFont="/System/Library/Fonts/Supplemental/Courier New Bold.ttf"
 
 #*****************************************************************************************
 #  make sure the PATH includes Home Brew so that we can access the ImageMagick tools
@@ -39,79 +40,56 @@ tvOSappIconDir=$(find "${SRCROOT}/" -type d -name "Brand Assets.brandassets" -pr
 
 if [[ -n $appIconDir ]]; then
 	mkdir -p "${TMPDIR}/${PROJECT_NAME}"
-	cp -rf "${appIconDir}" "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset"
+	if [[ -d "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset" ]]; then
+		# an interrupted build left the originals here and stamped icons in the project
+		rm -rf "${appIconDir}"
+		cp -rf "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset" "${appIconDir}"
+	else
+		cp -rf "${appIconDir}" "${TMPDIR}/${PROJECT_NAME}/AppIcon.appiconset"
+	fi
 fi
 
 if [[ -n ${tvOSappIconDir} ]]; then
 	mkdir -p "${TMPDIR}/${PROJECT_NAME}"
-	cp -rf "${tvOSappIconDir}" "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets"
+	if [[ -d "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets" ]]; then
+		rm -rf "${tvOSappIconDir}"
+		cp -rf "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets" "${tvOSappIconDir}"
+	else
+		cp -rf "${tvOSappIconDir}" "${TMPDIR}/${PROJECT_NAME}/Brand Assets.brandassets"
+	fi
 fi
 
 #*****************************************************************************************
-#  add the Beta flag, version, and build information to the AppStore icon
+#  add the Beta flag, version, and build information to the icons listed on standard input
 #*****************************************************************************************
-find "$appIconDir" -name "*.png" -type f -print |
+stampIcons() {
 	while IFS= read -r file; do
-		dimWidth=$(magick identify -format "%w" "${file}")
 		dimHeight=$(magick identify -format "%h" "${file}")
 
 		betaPoint=$((72 * dimHeight / 1024))
 		buildPoint=$((35 * dimHeight / 1024))
-		betaX=$((80 * dimWidth / 1024))
+		betaX=$((80 * dimHeight / 1024))
 		betaY=$((200 * dimHeight / 1024))
 
 		echo "${file} rotate -25 text ${betaX},${betaY} ' Beta '"
 
 		magick "${file}" \
-			-font Courier-New-Bold -fill white -pointsize ${betaPoint} -undercolor red \
+			-font "${stampFont}" -fill white -pointsize ${betaPoint} -undercolor red \
 			-draw "rotate -25 text ${betaX},${betaY} ' Beta '" \
-			-font Courier-New-Bold -fill white -pointsize ${buildPoint} -undercolor lightgrey \
+			-font "${stampFont}" -fill white -pointsize ${buildPoint} -undercolor lightgrey \
 			-fill white -gravity south -draw "${buildInformation}" "${file}"
 	done
+}
+
+find "$appIconDir" -name "*.png" -type f -print | stampIcons
 
 #*****************************************************************************************
-#  if there are tvOS assets add those to the list icons
+#  if there are tvOS assets stamp their front layers and top shelf images
 #*****************************************************************************************
 if [[ -n ${tvOSappIconDir} ]]; then
-	find "$tvOSappIconDir/App Icon - App Store.imagestack/Front.imagestacklayer" -name "*.png" -type f -print |
-		while IFS= read -r file; do
-			icons+=("${file}")
-		done
-
-	find "$tvOSappIconDir/App Icon.imagestack/Front.imagestacklayer" -name "*.png" -type f -print |
-		while IFS= read -r file; do
-			icons+=("${file}")
-		done
-
-	find "$tvOSappIconDir/Top Shelf Image Wide.imageset" -name "*.png" -type f -print |
-		while IFS= read -r file; do
-			icons+=("${file}")
-		done
-
-	find "$tvOSappIconDir/Top Shelf Image.imageset" -name "*.png" -type f -print |
-		while IFS= read -r file; do
-			icons+=("${file}")
-		done
-
+	find "$tvOSappIconDir/App Icon - App Store.imagestack/Front.imagestacklayer" \
+		"$tvOSappIconDir/App Icon.imagestack/Front.imagestacklayer" \
+		"$tvOSappIconDir/Top Shelf Image Wide.imageset" \
+		"$tvOSappIconDir/Top Shelf Image.imageset" \
+		-name "*.png" -type f -print | stampIcons
 fi
-
-#*****************************************************************************************
-#  finish prepping the last of icons
-#*****************************************************************************************
-for icon in "${icons[@]}"; do
-	dimWidth=$(magick identify -format "%w" "${icon}")
-	dimHeight=$(magick identify -format "%h" "${icon}")
-
-	betaPoint=$((72 * dimHeight / 1024))
-	buildPoint=$((35 * dimHeight / 1024))
-	betaX=$((80 * dimWidth / 1024))
-	betaY=$((200 * dimHeight / 1024))
-
-	echo "${icon} rotate -25 text ${betaX},${betaY} ' Beta '"
-
-	magick "${icon}" \
-		-font Courier-New-Bold -fill white -pointsize ${betaPoint} -undercolor red \
-		-draw "rotate -25 text ${betaX},${betaY} ' Beta '" \
-		-font Courier-New-Bold -fill white -pointsize ${buildPoint} -undercolor lightgrey \
-		-fill white -gravity south -draw "${buildInformation}" "${icon}"
-done

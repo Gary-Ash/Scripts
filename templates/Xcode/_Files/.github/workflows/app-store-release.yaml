@@ -10,7 +10,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  22-Dec-2026  8:16pm
+# Modified :  22-Dec-2026 11:07pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************
@@ -96,10 +96,21 @@ jobs:
             | awk '{$1=$1;print}' \
             | sed -e 's/ Simulator$//')
 
+          SCHEME=$(xcodebuild -list -json -project "$PROJECT" |
+            jq -r --arg name "$SCHEME" '.project.schemes | if index($name) then $name else .[0] end')
+          SUPPORTED_PLATFORMS=$(xcodebuild -showBuildSettings -json \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" |
+            jq -r '.[0].buildSettings.SUPPORTED_PLATFORMS')
+          PLATFORM=iOS
+          if [[ $SUPPORTED_PLATFORMS != *iphoneos* ]]; then
+            PLATFORM=macOS
+          fi
+
           xcodebuild archive \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
-            -destination "generic/platform=iOS" \
+            -destination "generic/platform=$PLATFORM" \
             -archivePath $RUNNER_TEMP/__PROJECT_NAME__.xcarchive \
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_API_KEY_ID }}.p8 \

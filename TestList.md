@@ -263,3 +263,4 @@
 - [x] stamp-beta-version.sh stamps the app icons, run by /bin/sh as Xcode does
 - [x] stamp-beta-version.sh stamps the front layers and top shelf images of the tvOS icons, run by /bin/sh as Xcode does
 - [x] the Xcode templates stamp the icons before Xcode compiles them into the app
+- [x] stamp-beta-version.sh fails the build and names the icon when an app or tvOS icon can't be stamped

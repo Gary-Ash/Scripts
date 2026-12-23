@@ -6,7 +6,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :  22-Dec-2026 10:46pm
-# Modified :  22-Dec-2026 11:28pm
+# Modified :  22-Dec-2026 11:34pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -89,6 +89,28 @@ expect_labels_like_app_icon() {
 	actual="$(beta_corner "$file")"
 	echo "$label beta label pixels: expected $expected as on the app icon, got $actual"
 	[ "$actual" = "$expected" ]
+}
+
+make_blue_app_and_tvos_icons() {
+	# a fresh set of good images, with no backups for the script to put back over them
+	local brand="$ASSETS/Brand Assets.brandassets"
+	rm -rf "$TEMP/Demo"
+	make_blue_image 256x256 "$ASSETS/AppIcon.appiconset/icon.png"
+	make_blue_image 512x256 "$brand/App Icon - App Store.imagestack/Front.imagestacklayer/Content.imageset/Front.png"
+	make_blue_image 512x256 "$brand/App Icon.imagestack/Front.imagestacklayer/Content.imageset/Front.png"
+	make_blue_image 512x256 "$brand/Top Shelf Image Wide.imageset/Wide.png"
+	make_blue_image 512x256 "$brand/Top Shelf Image.imageset/Shelf.png"
+}
+
+expect_build_error_naming() {
+	# Xcode shows output lines that start with "error: " as build errors
+	local label="$1" file="$2" errors
+	echo "$label exit status: expected not 0, got $status, with output: $output"
+	[ "$status" -ne 0 ]
+
+	errors="$(printf '%s\n' "$output" | grep '^error: ' || true)"
+	echo "$label error lines: expected one naming $file, got $errors"
+	printf '%s\n' "$errors" | grep -qF "$file"
 }
 
 @test "restoring the stamped icons uses up their backups" {
@@ -182,6 +204,24 @@ expect_labels_like_app_icon() {
 	back_after="$(cksum <"$icon_back")"
 	echo "app icon back layer checksum: expected $back_before, got $back_after"
 	[ "$back_after" = "$back_before" ]
+}
+
+@test "stamping fails the build and names the icon that can't be stamped" {
+	require_magick
+
+	app_icon="AppIcon.appiconset/icon.png"
+	store_front="Brand Assets.brandassets/App Icon - App Store.imagestack/Front.imagestacklayer/Content.imageset/Front.png"
+
+	make_blue_app_and_tvos_icons
+	echo "not a PNG" >"$ASSETS/$app_icon"
+	run_stamp
+	expect_build_error_naming "app icon" "$app_icon"
+
+	# the images stamped after this one are good, so the last status alone hides the failure
+	make_blue_app_and_tvos_icons
+	echo "not a PNG" >"$ASSETS/$store_front"
+	run_stamp
+	expect_build_error_naming "App Store front layer" "$store_front"
 }
 
 @test "the templates stamp the icons before Xcode compiles them into the app" {

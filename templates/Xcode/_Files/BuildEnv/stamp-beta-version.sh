@@ -7,7 +7,7 @@
 #
 # Author   :  Gary Ash <gary.ash@icloud.com>
 # Created  :   1-Sep-2026  4:42pm
-# Modified :  22-Dec-2026 11:20pm
+# Modified :  22-Dec-2026 11:34pm
 #
 # Copyright © 2026 By Gary Ash All rights reserved.
 #*****************************************************************************************
@@ -77,11 +77,15 @@ stampIcons() {
 			-font "${stampFont}" -fill white -pointsize ${betaPoint} -undercolor red \
 			-draw "rotate -25 text ${betaX},${betaY} ' Beta '" \
 			-font "${stampFont}" -fill white -pointsize ${buildPoint} -undercolor lightgrey \
-			-fill white -gravity south -draw "${buildInformation}" "${file}"
+			-fill white -gravity south -draw "${buildInformation}" "${file}" || {
+				echo "error: could not stamp the icon ${file}"
+				exit 1
+			}
 	done
 }
 
-find "$appIconDir" -name "*.png" -type f -print | stampIcons
+# /bin/sh runs stampIcons in a subshell, so its exit doesn't end the script
+find "$appIconDir" -name "*.png" -type f -print | stampIcons || exit 1
 
 #*****************************************************************************************
 #  if there are tvOS assets stamp their front layers and top shelf images
@@ -91,5 +95,5 @@ if [[ -n ${tvOSappIconDir} ]]; then
 		"$tvOSappIconDir/App Icon.imagestack/Front.imagestacklayer" \
 		"$tvOSappIconDir/Top Shelf Image Wide.imageset" \
 		"$tvOSappIconDir/Top Shelf Image.imageset" \
-		-name "*.png" -type f -print | stampIcons
+		-name "*.png" -type f -print | stampIcons || exit 1
 fi
